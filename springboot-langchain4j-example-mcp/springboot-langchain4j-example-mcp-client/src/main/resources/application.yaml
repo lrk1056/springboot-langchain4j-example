@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: springboot-langchain4j-example-mcp-client
+server:
+  # mcp-server 占用 8080，客户端默认 8081，方便两个应用同时启动
+  port: 8081
+
+# 自定义 MCP 客户端连接配置（McpClientProperties）
+mcp:
+  server:
+    url: http://localhost:8080/mcp
+    # 协议版本：服务端基于 MCP 2025-06-18 实现，使用 2025-11-25 legacy 流程兼容性最好；留空则由客户端自动探测
+    protocol-version: 2025-11-25
+    timeout: 30s
+
+langchain4j:
+  open-ai:
+    chat-model:
+      api-key: ${AI_DASHSCOPE_API_KEY}
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      model-name: qwen3.7-plus
+      log-requests: true
+      log-responses: true
+    streaming-chat-model:
+      api-key: ${AI_DASHSCOPE_API_KEY}
+      base-url: https://dashscope.aliyuncs.com/compatible-mode/v1
+      model-name: qwen3.7-plus
+      log-requests: true
+      log-responses: true
+logging:
+  level:
+    dev.langchain4j: debug
