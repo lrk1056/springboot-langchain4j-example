@@ -4,8 +4,7 @@ import dev.langchain4j.mcp.client.DefaultMcpClient;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.mcp.client.transport.stdio.StdioMcpTransport;
 import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -18,12 +17,11 @@ import java.util.Map;
  * <p>对应 mcpServers 配置：
  * {@code {"command":"npx","args":["-y","12306-mcp"]}}。</p>
  */
+@Log4j2
 @Service
 public class StdioGateway extends Langchain4jMacGatewaySupport {
 
     public static final String TRANSPORT = "stdio";
-
-    private static final Logger log = LoggerFactory.getLogger(StdioGateway.class);
 
     private final Object lock = new Object();
 
@@ -35,8 +33,7 @@ public class StdioGateway extends Langchain4jMacGatewaySupport {
     }
 
     /** stdio 没有 URL，返回完整命令，方便在报错和 /info 里看出拉起了什么。 */
-    @Override
-    public String url() {
+    private String url() {
         return "npx -y 12306-mcp";
     }
 
@@ -54,7 +51,7 @@ public class StdioGateway extends Langchain4jMacGatewaySupport {
                 StdioMcpTransport transport = StdioMcpTransport.builder()
                         .command(List.of("npx", "-y", "12306-mcp"))
                         .environment(Map.of())
-                        .logEvents(false)
+                        .logEvents(true)
                         .build();
 
                 client = DefaultMcpClient.builder()
@@ -70,8 +67,7 @@ public class StdioGateway extends Langchain4jMacGatewaySupport {
                         .build();
                 return client;
             } catch (Exception e) {
-                throw new ExternalMcpException(TRANSPORT, url(),
-                        "启动 stdio 子进程失败：" + e.getMessage(), e);
+                throw new ExternalMcpException(TRANSPORT, url(), "启动 stdio 子进程失败：" + e.getMessage(), e);
             }
         }
     }

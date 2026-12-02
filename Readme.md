@@ -224,16 +224,14 @@ SSE 这一格需要解释：LangChain4j 1.24 的 `langchain4j-mcp` 已经删掉�
 
 进程由应用按需拉起、随应用关闭一起结束，不需要事先暴露任何端点。
 
-三套客户端被藏在同一个 `McpGateway` 接口后面，Controller 只认 `{transport}` 路径参数，因此调用方看到的返回结构完全一致：
+三套客户端被藏在同一个 `McpGateway` 接口后面（只声明 `listTools`、`callTool` 两个方法），Controller 只认 `{transport}` 路径参数，因此调用方看到的返回结构完全一致：
 
 | 接口 | 作用 |
 | --- | --- |
-| `GET /mcp2/info` | 当前服务名、协议版本、三条链路 |
-| `GET /mcp2/{transport}/health` | ping 外部服务 |
 | `GET /mcp2/{transport}/tools` | tools/list，带参数 schema |
 | `POST /mcp2/{transport}/tools/{toolName}` | tools/call，body 为参数 JSON |
-| `GET /mcp2/{transport}/resources` | resources/list |
-| `GET /mcp2/{transport}/prompts` | prompts/list |
+
+只有这两个接口。健康检查、资源、提示词在 server 端一侧已经由 mcp-client 那个模块演示过，这里不重复。
 
 `{transport}` 取 `streamable-http`（简写 `streamable`）、`sse` 或 `stdio`。
 

@@ -3,10 +3,6 @@ package com.lrk.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lrk.dto.Mcp2Views.PromptArgument;
-import com.lrk.dto.Mcp2Views.PromptInfo;
-import com.lrk.dto.Mcp2Views.ResourceInfo;
-import com.lrk.dto.Mcp2Views.ServerStatus;
 import com.lrk.dto.Mcp2Views.ToolCallResult;
 import com.lrk.dto.Mcp2Views.ToolInfo;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
@@ -52,28 +48,6 @@ public abstract class Langchain4jMacGatewaySupport implements McpGateway {
 
         ToolExecutionResult result = mcpClient().executeTool(request);
         return new ToolCallResult(toolName, result.isError(), result.resultText());
-    }
-
-    @Override
-    public List<ResourceInfo> listResources() {
-        return mcpClient().listResources().stream()
-                .map(resource -> new ResourceInfo(resource.uri(), resource.name(), resource.description(), resource.mimeType()))
-                .toList();
-    }
-
-    @Override
-    public List<PromptInfo> listPrompts() {
-        return mcpClient().listPrompts().stream()
-                .map(prompt -> new PromptInfo(prompt.name(), prompt.description(), prompt.arguments().stream()
-                        .map(argument -> new PromptArgument(argument.name(), argument.description(), argument.required()))
-                        .toList()))
-                .toList();
-    }
-
-    @Override
-    public ServerStatus health() {
-        mcpClient().checkHealth();
-        return new ServerStatus(transport(), url(), "UP");
     }
 
     /**

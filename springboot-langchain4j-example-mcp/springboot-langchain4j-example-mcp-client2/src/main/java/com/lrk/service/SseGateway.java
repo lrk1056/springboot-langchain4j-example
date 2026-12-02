@@ -1,9 +1,5 @@
 package com.lrk.service;
 
-import com.lrk.dto.Mcp2Views.PromptArgument;
-import com.lrk.dto.Mcp2Views.PromptInfo;
-import com.lrk.dto.Mcp2Views.ResourceInfo;
-import com.lrk.dto.Mcp2Views.ServerStatus;
 import com.lrk.dto.Mcp2Views.ToolCallResult;
 import com.lrk.dto.Mcp2Views.ToolInfo;
 import io.modelcontextprotocol.client.McpClient;
@@ -11,6 +7,7 @@ import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientSseClientTransport;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.annotation.PreDestroy;
+import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -40,8 +37,7 @@ public class SseGateway implements McpGateway {
         return TRANSPORT;
     }
 
-    @Override
-    public String url() {
+    private String url() {
         return "https://mcp-.api-inference.modelscope.net/sse";
     }
 
@@ -107,30 +103,6 @@ public class SseGateway implements McpGateway {
                 .collect(Collectors.joining("\n"));
 
         return new ToolCallResult(toolName, Boolean.TRUE.equals(result.isError()), text);
-    }
-
-    @Override
-    public List<ResourceInfo> listResources() {
-        return client().listResources().resources().stream()
-                .map(resource -> new ResourceInfo(resource.uri(), resource.name(), resource.description(), resource.mimeType()))
-                .toList();
-    }
-
-    @Override
-    public List<PromptInfo> listPrompts() {
-        return client().listPrompts().prompts().stream()
-                .map(prompt -> new PromptInfo(prompt.name(), prompt.description(), prompt.arguments() == null
-                        ? List.of()
-                        : prompt.arguments().stream()
-                        .map(argument -> new PromptArgument(argument.name(), argument.description(), argument.required()))
-                        .toList()))
-                .toList();
-    }
-
-    @Override
-    public ServerStatus health() {
-        client().ping();
-        return new ServerStatus(TRANSPORT, "https://mcp-.api-inference.modelscope.net/sse", "UP");
     }
 
     @PreDestroy

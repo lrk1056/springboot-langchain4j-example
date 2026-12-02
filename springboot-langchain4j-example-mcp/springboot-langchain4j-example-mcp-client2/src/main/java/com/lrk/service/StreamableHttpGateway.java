@@ -4,6 +4,7 @@ import dev.langchain4j.mcp.client.DefaultMcpClient;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
 import jakarta.annotation.PreDestroy;
+import lombok.extern.log4j.Log4j2;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -16,12 +17,11 @@ import java.time.Duration;
  * <p>地址直接写在这里，对应 mcpServers 配置：
  * {@code {"type":"streamable_http","url":"https://mcp.api-inference.modelscope.net//mcp"}}。</p>
  */
+@Log4j2
 @Service
 public class StreamableHttpGateway extends Langchain4jMacGatewaySupport {
 
     public static final String TRANSPORT = "streamable-http";
-
-    private static final Logger log = LoggerFactory.getLogger(StreamableHttpGateway.class);
 
     private final Object lock = new Object();
 
@@ -32,8 +32,7 @@ public class StreamableHttpGateway extends Langchain4jMacGatewaySupport {
         return TRANSPORT;
     }
 
-    @Override
-    public String url() {
+    private String url() {
         return "https://mcp.api-inference.modelscope.net//mcp";
     }
 

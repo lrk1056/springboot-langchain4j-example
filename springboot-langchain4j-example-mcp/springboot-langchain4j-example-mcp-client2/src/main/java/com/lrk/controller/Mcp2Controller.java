@@ -1,10 +1,7 @@
 package com.lrk.controller;
 
-import com.lrk.dto.Mcp2Views.ServerInfo;
-import com.lrk.dto.Mcp2Views.ServerStatus;
 import com.lrk.dto.Mcp2Views.ToolCallResult;
 import com.lrk.dto.Mcp2Views.ToolInfo;
-import com.lrk.dto.Mcp2Views.TransportInfo;
 import com.lrk.service.McpGateway;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -18,15 +15,11 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 外部 MCP 服务调用入口。三种传输共用一套路径，只是 {transport} 不同：
+ * 外部 MCP 服务调用入口。三种传输共用同一套路径，只有 {transport} 不同：
  *
  * <pre>
- * GET  /mcp2/info                              当前配置与可用传输
- * GET  /mcp2/{transport}/health                ping 外部服务
- * GET  /mcp2/{transport}/tools                 工具清单
- * POST /mcp2/{transport}/tools/{toolName}      调用工具，body 为参数 JSON
- * GET  /mcp2/{transport}/resources             资源清单
- * GET  /mcp2/{transport}/prompts               提示词清单
+ * GET  /mcp2/{transport}/tools                工具清单
+ * POST /mcp2/{transport}/tools/{toolName}     调用工具，body 为参数 JSON
  * </pre>
  *
  * {transport} 取值：streamable-http（或 streamable）、sse、stdio。
@@ -43,19 +36,6 @@ public class Mcp2Controller {
         }
     }
 
-    @GetMapping("/info")
-    public ServerInfo info() {
-        List<TransportInfo> transports = gateways.values().stream()
-                .map(gateway -> new TransportInfo(gateway.transport(), gateway.url()))
-                .toList();
-        return new ServerInfo("12306", "2025-06-18", transports);
-    }
-
-    @GetMapping("/{transport}/health")
-    public ServerStatus health(@PathVariable String transport) {
-        return gateway(transport).health();
-    }
-
     @GetMapping("/{transport}/tools")
     public List<ToolInfo> listTools(@PathVariable String transport) {
         return gateway(transport).listTools();
@@ -66,16 +46,6 @@ public class Mcp2Controller {
                                    @PathVariable String toolName,
                                    @RequestBody(required = false) Map<String, Object> arguments) {
         return gateway(transport).callTool(toolName, arguments);
-    }
-
-    @GetMapping("/{transport}/resources")
-    public Object listResources(@PathVariable String transport) {
-        return gateway(transport).listResources();
-    }
-
-    @GetMapping("/{transport}/prompts")
-    public Object listPrompts(@PathVariable String transport) {
-        return gateway(transport).listPrompts();
     }
 
     private McpGateway gateway(String transport) {
