@@ -210,17 +210,17 @@ curl -s http://localhost:8080/mcp \
 
 SSE 这一格需要解释：LangChain4j 1.24 的 `langchain4j-mcp` 已经删掉了 HTTP+SSE 客户端传输（`HttpMcpTransport` 在 1.19.0-beta29 被移除，1.18.1-beta28 是最后一个带它的版本），只剩 streamable HTTP、stdio、websocket 三种，所以这条链路改用官方 SDK。
 
-stdio 对应 mcpServers 配置里的 `command`、`args`、`env`。这三样和两个 HTTP 地址一起写在 `com.lrk.config.McpConstants` 里，没有走配置文件：
+连接参数没有配置类，也没有配置文件，直接写在各自的 Gateway 里，和 mcpServers 的写法一一对应：
 
-```java
-public static final String STREAMABLE_URL = "http://127.0.0.1:18081/mcp";
-public static final String SSE_URL = "http://127.0.0.1:18080/sse";
-public static final List<String> STDIO_COMMAND = List.of("npx", "-y", "12306-mcp");   // command + args
-public static final Map<String, String> STDIO_ENVIRONMENT = Map.of();                  // 等价于 env
-public static final boolean STDIO_LOG_EVENTS = false;                                  // true 时打原始报文
-```
+| mcpServers 写法 | 代码位置 |
+| --- | --- |
+| `{"command":"npx","args":["-y","12306-mcp"]}` | `StdioGateway` 的 `List.of("npx", "-y", "12306-mcp")` |
+| `{"type":"sse","url":"https://mcp-.api-inference.modelscope.net/sse"}` | `SseGateway.url()` |
+| `{"type":"streamable_http","url":"https://mcp.api-inference.modelscope.net//mcp"}` | `StreamableHttpGateway.url()` |
 
-换服务或换地址直接改这几个常量，`application.yaml` 里只剩端口和日志级别。
+三个分支都是 `url()` 里返回字面量，`mcpClient()` 里用同一个字面量建传输，超时、客户端名、协议版本也都就近写成 60 秒、`springboot-langchain4j-example-mcp-client2`、`2025-06-18`。`application.yaml` 剩端口和日志级别。
+
+地址是按 ModelScope「接入方式」面板里的模板填的，直接跑只有 stdio 可用：streamable 那个双斜杠地址返回 404 `record not found`，sse 那个以 `-` 结尾的主机名在 JDK 里不是合法 URI，`URI.getHost()` 为 `null`，`HttpClient` 直接拒绝（curl 能连上，Java 不行）。换到自己的部署实例时把 `/部署ID/` 补进路径、主机名用 `mcp.api-inference.modelscope.net` 就能通。
 
 进程由应用按需拉起、随应用关闭一起结束，不需要事先暴露任何端点。
 
@@ -237,18 +237,16 @@ public static final boolean STDIO_LOG_EVENTS = false;                           
 
 `{transport}` 取 `streamable-http`（简写 `streamable`）、`sse` 或 `stdio`。
 
-客户端是懒加载的：第一次调用才建连，外部服务连不上也不影响应用启动，失败会返回 503 并带上实际使用的地址（stdio 返回的是完整命令）。`McpConstants.TOKEN` 非空时，streamable 与 sse 会带 `Authorization: Bearer`。
+客户端是懒加载的：第一次调用才建连，外部服务连不上也不影响应用启动，失败会返回 503 并带上实际使用的地址（stdio 返回的是完整命令）。需要鉴权时在对应 Gateway 的传输构建里加一行 `Authorization: Bearer` 头即可。
 
-ModelScope 的托管地址要在「我的 MCP」里部署该服务后生成，形如 `https://mcp.api-inference.modelscope.net/{部署ID}/mcp` 与 `.../{部署ID}/sse`，直接拼服务 ID 会得到 `record not found`。本地复现：
+ModelScope 的托管地址要在「我的 MCP」里部署该服务后生成，形如 `https://mcp.api-inference.modelscope.net/{部署ID}/mcp` 与 `.../{部署ID}/sse`，直接拼服务 ID 会得到 `record not found`。没有部署实例时，可以在本地用 mcp-proxy 把 12306 server 暴露成两个端点，再把 Gateway 里的 `url()` 临时改成 `http://127.0.0.1:18080/sse`、`http://127.0.0.1:18081/mcp`：
 
 ```bash
-# streamable 与 sse 需要先把端点暴露出来
 uvx mcp-proxy --transport sse --port 18080 -- npx -y 12306-mcp
 uvx mcp-proxy --transport streamablehttp --port 18081 -- npx -y 12306-mcp
-# stdio 不需要，应用自己拉子进程
 ```
 
-三条链路的验证结果一致：`tools/list` 都返回同一份 8 个工具，`get-current-date` 都返回当天日期。
+按当前写死的地址实测：stdio 正常，`tools/list` 返回 8 个工具，`get-current-date` 返回当天日期；streamable 返回 503 并带 `404 record not found`；sse 返回 503，原因是主机名以 `-` 结尾，JDK 不认这个 URI。把真实部署 ID 填进去之后，三条链路应该一致。
 
 ### 4.13 springboot-langchain4j-example-multimodality：图片理解
 
@@ -303,7 +301,7 @@ curl http://127.0.0.1:8082/mcp2/sse/tools
 | 流式接口中文乱码 | `produces` 没写 `charset=utf-8` |
 | 结构化输出字段缺失 | `@Description` 太笼统，模型不知道该怎么填 |
 | mcp-client2 报 `record not found` | ModelScope 托管地址要部署后生成，不能直接拼服务 ID |
-| mcp-client2 报 `MCP_SERVER_UNREACHABLE` | 端点没起或地址写错，返回体里的 `url` 就是实际请求地址，改 `McpConstants` 中对应常量；stdio 则检查 `npx` 是否在 PATH、包能否下载 |
+| mcp-client2 报 `MCP_SERVER_UNREACHABLE` | 返回体里的 `url` 就是实际请求地址，改对应 Gateway 的 `url()`；ModelScope 托管地址要带部署 ID，stdio 还要确认 `npx` 在 PATH、包能下载 |
 
 ## 7. 课件与作者
 

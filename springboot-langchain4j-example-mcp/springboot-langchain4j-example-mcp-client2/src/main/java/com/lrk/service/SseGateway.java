@@ -1,6 +1,5 @@
 package com.lrk.service;
 
-import com.lrk.config.McpConstants;
 import com.lrk.dto.Mcp2Views.PromptArgument;
 import com.lrk.dto.Mcp2Views.PromptInfo;
 import com.lrk.dto.Mcp2Views.ResourceInfo;
@@ -13,9 +12,8 @@ import io.modelcontextprotocol.client.transport.HttpClientSseClientTransport;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.annotation.PreDestroy;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StringUtils;
 
-import java.net.http.HttpRequest;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -24,6 +22,9 @@ import java.util.stream.Collectors;
  * SSE 分支：LangChain4j 1.24 已移除 HTTP+SSE 客户端传输（只剩 streamable HTTP / stdio / websocket），
  * 这里改用官方 MCP Java SDK 的 {@link HttpClientSseClientTransport}，
  * 对外仍然通过 {@link McpGateway} 暴露同一组方法，Controller 不需要区分实现。
+ *
+ * <p>地址直接写在这里，对应 mcpServers 配置：
+ * {@code {"type":"sse","url":"https://mcp-.api-inference.modelscope.net/sse"}}。</p>
  */
 @Service
 public class SseGateway implements McpGateway {
@@ -41,7 +42,7 @@ public class SseGateway implements McpGateway {
 
     @Override
     public String url() {
-        return McpConstants.SSE_URL;
+        return "https://mcp-.api-inference.modelscope.net/sse";
     }
 
     private McpSyncClient client() {
@@ -54,21 +55,21 @@ public class SseGateway implements McpGateway {
                 return client;
             }
             try {
-                HttpClientSseClientTransport.Builder transportBuilder = HttpClientSseClientTransport.builder(baseUri(McpConstants.SSE_URL)).sseEndpoint("/sse");
-                if (StringUtils.hasText(McpConstants.TOKEN)) {
-                    transportBuilder.requestBuilder(HttpRequest.newBuilder().header("Authorization", "Bearer " + McpConstants.TOKEN));
-                }
+                HttpClientSseClientTransport transport = HttpClientSseClientTransport
+                        .builder(baseUri(url()))
+                        .sseEndpoint("/sse")
+                        .build();
 
-                McpSyncClient created = McpClient.sync(transportBuilder.build())
-                        .requestTimeout(McpConstants.TIMEOUT)
-                        .initializationTimeout(McpConstants.TIMEOUT)
-                        .clientInfo(new McpSchema.Implementation(McpConstants.CLIENT_NAME, McpConstants.CLIENT_VERSION))
+                McpSyncClient created = McpClient.sync(transport)
+                        .requestTimeout(Duration.ofSeconds(60))
+                        .initializationTimeout(Duration.ofSeconds(60))
+                        .clientInfo(new McpSchema.Implementation("springboot-langchain4j-example-mcp-client2", "1.0.0"))
                         .build();
                 created.initialize();
                 client = created;
                 return created;
             } catch (Exception e) {
-                throw new ExternalMcpException(TRANSPORT, McpConstants.SSE_URL, "连接外部 MCP 服务失败：" + e.getMessage(), e);
+                throw new ExternalMcpException(TRANSPORT, "https://mcp-.api-inference.modelscope.net/sse", "连接外部 MCP 服务失败：" + e.getMessage(), e);
             }
         }
     }
@@ -129,7 +130,7 @@ public class SseGateway implements McpGateway {
     @Override
     public ServerStatus health() {
         client().ping();
-        return new ServerStatus(TRANSPORT, McpConstants.SSE_URL, "UP");
+        return new ServerStatus(TRANSPORT, "https://mcp-.api-inference.modelscope.net/sse", "UP");
     }
 
     @PreDestroy

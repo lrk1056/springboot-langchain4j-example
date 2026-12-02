@@ -1,6 +1,5 @@
 package com.lrk.controller;
 
-import com.lrk.config.McpConstants;
 import com.lrk.dto.Mcp2Views.ServerInfo;
 import com.lrk.dto.Mcp2Views.ServerStatus;
 import com.lrk.dto.Mcp2Views.ToolCallResult;
@@ -49,7 +48,7 @@ public class Mcp2Controller {
         List<TransportInfo> transports = gateways.values().stream()
                 .map(gateway -> new TransportInfo(gateway.transport(), gateway.url()))
                 .toList();
-        return new ServerInfo(McpConstants.SERVER_NAME, McpConstants.PROTOCOL_VERSION, transports);
+        return new ServerInfo("12306", "2025-06-18", transports);
     }
 
     @GetMapping("/{transport}/health")

@@ -3,6 +3,8 @@ package com.lrk.controller;
 import com.lrk.service.ExternalMcpException;
 import dev.langchain4j.mcp.client.McpException;
 import io.modelcontextprotocol.spec.McpError;
+import lombok.extern.java.Log;
+import lombok.extern.log4j.Log4j2;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -17,23 +19,21 @@ import java.util.Map;
 /**
  * 把两类 MCP 客户端（LangChain4j、官方 SDK）的异常统一转成可读 JSON。
  */
+@Log4j2
 @RestControllerAdvice
 public class Mcp2ExceptionHandler {
-
-    private static final Logger log = LoggerFactory.getLogger(Mcp2ExceptionHandler.class);
 
     /** 连不上外部服务、初始化失败。 */
     @ExceptionHandler(ExternalMcpException.class)
     public ResponseEntity<Map<String, Object>> handleUnavailable(ExternalMcpException e) {
-        log.warn("外部 MCP 服务不可用：transport={}, url={}, message={}",
-                e.getTransport(), e.getUrl(), e.getMessage());
+        log.warn("外部 MCP 服务不可用：transport={}, url={}, message={}", e.getTransport(), e.getUrl(), e.getMessage());
 
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("error", "MCP_SERVER_UNREACHABLE");
         body.put("transport", e.getTransport());
         body.put("url", e.getUrl());
         body.put("message", e.getMessage());
-        body.put("hint", "确认 McpConstants 里的地址可达；stdio 方式还需确认命令在 PATH 中且包能下载");
+        body.put("hint", "确认各 Gateway 里写死的地址可达；stdio 方式还需确认命令在 PATH 中且包能下载");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
     }
 
