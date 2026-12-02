@@ -6,7 +6,9 @@ server:
   # mcp-server 8080、mcp-client 8081，本模块用 8082，三者可同时运行
   port: 8082
 
-# 外部 MCP 服务连接配置
+# 外部 MCP 服务的地址与命令都写死在 com.lrk.config.McpConstants，
+# 这里不再放 mcp.external 配置。
+#
 # ModelScope 托管的地址需要先在「我的 MCP」部署该服务后生成，形如：
 #   streamable: https://mcp.api-inference.modelscope.net/{部署ID}/mcp
 #   sse       : https://mcp.api-inference.modelscope.net/{部署ID}/sse
@@ -14,24 +16,6 @@ server:
 #   uvx mcp-proxy --transport streamablehttp --port 18081 -- npx -y 12306-mcp
 #   uvx mcp-proxy --transport sse --port 18080 -- npx -y 12306-mcp
 # stdio 方式不需要外部端点，应用会自己拉起 npx -y 12306-mcp 子进程。
-mcp:
-  external:
-    server-name: 12306
-    streamable-url: ${MCP_12306_STREAMABLE_URL:http://127.0.0.1:18081/mcp}
-    sse-url: ${MCP_12306_SSE_URL:http://127.0.0.1:18080/sse}
-    # 需要鉴权的服务（例如 ModelScope 托管实例）在这里填 token
-    token: ${MODELSCOPE_API_TOKEN:}
-    timeout: 60s
-    protocol-version: 2025-06-18
-    client-name: springboot-langchain4j-example-mcp-client2
-    client-version: 1.0.0
-    # stdio：本地拉起子进程，等价于 mcpServers 里的 command + args + env
-    stdio-command:
-      - npx
-      - "-y"
-      - 12306-mcp
-    stdio-environment: {}
-    stdio-log-events: false
 
 logging:
   level:

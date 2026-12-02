@@ -1,13 +1,12 @@
 package com.lrk.controller;
 
-import com.lrk.config.ExternalMcpProps;
+import com.lrk.config.McpConstants;
 import com.lrk.dto.Mcp2Views.ServerInfo;
 import com.lrk.dto.Mcp2Views.ServerStatus;
 import com.lrk.dto.Mcp2Views.ToolCallResult;
 import com.lrk.dto.Mcp2Views.ToolInfo;
 import com.lrk.dto.Mcp2Views.TransportInfo;
 import com.lrk.service.McpGateway;
-import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 外部 MCP 服务调用入口。两种传输共用一套路径，只是 {transport} 不同：
+ * 外部 MCP 服务调用入口。三种传输共用一套路径，只是 {transport} 不同：
  *
  * <pre>
  * GET  /mcp2/info                              当前配置与可用传输
@@ -31,14 +30,11 @@ import java.util.Map;
  * GET  /mcp2/{transport}/prompts               提示词清单
  * </pre>
  *
- * {transport} 取值：streamable-http（或 streamable）、sse。
+ * {transport} 取值：streamable-http（或 streamable）、sse、stdio。
  */
 @RestController
 @RequestMapping("/mcp2")
 public class Mcp2Controller {
-
-    @Resource
-    private ExternalMcpProps props;
 
     private final Map<String, McpGateway> gateways = new LinkedHashMap<>();
 
@@ -53,7 +49,7 @@ public class Mcp2Controller {
         List<TransportInfo> transports = gateways.values().stream()
                 .map(gateway -> new TransportInfo(gateway.transport(), gateway.url()))
                 .toList();
-        return new ServerInfo(props.getServerName(), props.getProtocolVersion(), transports);
+        return new ServerInfo(McpConstants.SERVER_NAME, McpConstants.PROTOCOL_VERSION, transports);
     }
 
     @GetMapping("/{transport}/health")

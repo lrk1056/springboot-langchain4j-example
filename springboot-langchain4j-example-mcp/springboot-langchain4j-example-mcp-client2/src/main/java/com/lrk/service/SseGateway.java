@@ -1,6 +1,6 @@
 package com.lrk.service;
 
-import com.lrk.config.ExternalMcpProps;
+import com.lrk.config.McpConstants;
 import com.lrk.dto.Mcp2Views.PromptArgument;
 import com.lrk.dto.Mcp2Views.PromptInfo;
 import com.lrk.dto.Mcp2Views.ResourceInfo;
@@ -12,7 +12,6 @@ import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientSseClientTransport;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.annotation.PreDestroy;
-import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -31,9 +30,6 @@ public class SseGateway implements McpGateway {
 
     public static final String TRANSPORT = "sse";
 
-    @Resource
-    private ExternalMcpProps props;
-
     private final Object lock = new Object();
 
     private volatile McpSyncClient client;
@@ -45,7 +41,7 @@ public class SseGateway implements McpGateway {
 
     @Override
     public String url() {
-        return props.getSseUrl();
+        return McpConstants.SSE_URL;
     }
 
     private McpSyncClient client() {
@@ -58,21 +54,21 @@ public class SseGateway implements McpGateway {
                 return client;
             }
             try {
-                HttpClientSseClientTransport.Builder transportBuilder = HttpClientSseClientTransport.builder(baseUri(props.getSseUrl())).sseEndpoint("/sse");
-                if (StringUtils.hasText(props.getToken())) {
-                    transportBuilder.requestBuilder(HttpRequest.newBuilder().header("Authorization", "Bearer " + props.getToken()));
+                HttpClientSseClientTransport.Builder transportBuilder = HttpClientSseClientTransport.builder(baseUri(McpConstants.SSE_URL)).sseEndpoint("/sse");
+                if (StringUtils.hasText(McpConstants.TOKEN)) {
+                    transportBuilder.requestBuilder(HttpRequest.newBuilder().header("Authorization", "Bearer " + McpConstants.TOKEN));
                 }
 
                 McpSyncClient created = McpClient.sync(transportBuilder.build())
-                        .requestTimeout(props.getTimeout())
-                        .initializationTimeout(props.getTimeout())
-                        .clientInfo(new McpSchema.Implementation(props.getClientName(), props.getClientVersion()))
+                        .requestTimeout(McpConstants.TIMEOUT)
+                        .initializationTimeout(McpConstants.TIMEOUT)
+                        .clientInfo(new McpSchema.Implementation(McpConstants.CLIENT_NAME, McpConstants.CLIENT_VERSION))
                         .build();
                 created.initialize();
                 client = created;
                 return created;
             } catch (Exception e) {
-                throw new ExternalMcpException(TRANSPORT, props.getSseUrl(), "连接外部 MCP 服务失败：" + e.getMessage(), e);
+                throw new ExternalMcpException(TRANSPORT, McpConstants.SSE_URL, "连接外部 MCP 服务失败：" + e.getMessage(), e);
             }
         }
     }
@@ -133,7 +129,7 @@ public class SseGateway implements McpGateway {
     @Override
     public ServerStatus health() {
         client().ping();
-        return new ServerStatus(TRANSPORT, props.getSseUrl(), "UP");
+        return new ServerStatus(TRANSPORT, McpConstants.SSE_URL, "UP");
     }
 
     @PreDestroy

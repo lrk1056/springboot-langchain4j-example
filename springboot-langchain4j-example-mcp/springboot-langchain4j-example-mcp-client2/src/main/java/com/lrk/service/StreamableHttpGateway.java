@@ -1,11 +1,10 @@
 package com.lrk.service;
 
-import com.lrk.config.ExternalMcpProps;
+import com.lrk.config.McpConstants;
 import dev.langchain4j.mcp.client.DefaultMcpClient;
 import dev.langchain4j.mcp.client.McpClient;
 import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
 import jakarta.annotation.PreDestroy;
-import jakarta.annotation.Resource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -25,9 +24,6 @@ public class StreamableHttpGateway extends Langchain4jMacGatewaySupport {
 
     private static final Logger log = LoggerFactory.getLogger(StreamableHttpGateway.class);
 
-    @Resource
-    private ExternalMcpProps props;
-
     private final Object lock = new Object();
 
     private volatile McpClient client;
@@ -39,7 +35,7 @@ public class StreamableHttpGateway extends Langchain4jMacGatewaySupport {
 
     @Override
     public String url() {
-        return props.getStreamableUrl();
+        return McpConstants.STREAMABLE_URL;
     }
 
     @Override
@@ -54,31 +50,31 @@ public class StreamableHttpGateway extends Langchain4jMacGatewaySupport {
             }
             try {
                 StreamableHttpMcpTransport.Builder transportBuilder = StreamableHttpMcpTransport.builder()
-                        .url(props.getStreamableUrl())
-                        .timeout(props.getTimeout())
+                        .url(McpConstants.STREAMABLE_URL)
+                        .timeout(McpConstants.TIMEOUT)
                         .logRequests(true)
                         .logResponses(true);
-                if (StringUtils.hasText(props.getToken())) {
-                    transportBuilder.customHeaders(Map.of("Authorization", "Bearer " + props.getToken()));
+                if (StringUtils.hasText(McpConstants.TOKEN)) {
+                    transportBuilder.customHeaders(Map.of("Authorization", "Bearer " + McpConstants.TOKEN));
                 }
 
                 DefaultMcpClient.Builder builder = DefaultMcpClient.builder()
                         .transport(transportBuilder.build())
-                        .key("external-" + props.getServerName())
-                        .clientName(props.getClientName())
-                        .clientVersion(props.getClientVersion())
-                        .initializationTimeout(props.getTimeout())
-                        .toolExecutionTimeout(props.getTimeout())
-                        .resourcesTimeout(props.getTimeout())
-                        .promptsTimeout(props.getTimeout());
-                if (StringUtils.hasText(props.getProtocolVersion())) {
-                    builder.protocolVersion(props.getProtocolVersion());
+                        .key("external-" + McpConstants.SERVER_NAME)
+                        .clientName(McpConstants.CLIENT_NAME)
+                        .clientVersion(McpConstants.CLIENT_VERSION)
+                        .initializationTimeout(McpConstants.TIMEOUT)
+                        .toolExecutionTimeout(McpConstants.TIMEOUT)
+                        .resourcesTimeout(McpConstants.TIMEOUT)
+                        .promptsTimeout(McpConstants.TIMEOUT);
+                if (StringUtils.hasText(McpConstants.PROTOCOL_VERSION)) {
+                    builder.protocolVersion(McpConstants.PROTOCOL_VERSION);
                 }
 
                 client = builder.build();
                 return client;
             } catch (Exception e) {
-                throw new ExternalMcpException(TRANSPORT, props.getStreamableUrl(),
+                throw new ExternalMcpException(TRANSPORT, McpConstants.STREAMABLE_URL,
                         "连接外部 MCP 服务失败：" + e.getMessage(), e);
             }
         }
