@@ -5,9 +5,6 @@ spring:
 server:
   port: 8082
 
-# ModelScope 托管的地址需要先在「我的 MCP」部署该服务后生成，形如：
-#   streamable: https://mcp.api-inference.modelscope.net/{部署ID}/mcp
-#   sse       : https://mcp.api-inference.modelscope.net/{部署ID}/sse
 
 langchain4j:
   open-ai:

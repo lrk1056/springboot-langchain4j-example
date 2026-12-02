@@ -22,13 +22,17 @@ import java.util.Map;
 
 /**
  * 外部 MCP 服务调用入口。三种传输共用同一套路径，只有 {transport} 不同：
+ * <p>
+ * ModelScope 托管的地址需要先在「我的 MCP」部署该服务后生成，形如：
+ * streamable: https://mcp.api-inference.modelscope.net/{部署ID}/mcp
+ * sse       : https://mcp.api-inference.modelscope.net/{部署ID}/sse
  *
  * <pre>
  * GET  /mcp2/{transport}/tools                工具清单
  * POST /mcp2/{transport}/tools/{toolName}     调用工具，body 为参数 JSON
  * GET  /mcp2/{transport}/chat?message=...     AiService 流式问答，走同一条传输
  * </pre>
- *
+ * <p>
  * {transport} 取值：streamable-http（或 streamable）、sse、stdio。
  */
 @RestController

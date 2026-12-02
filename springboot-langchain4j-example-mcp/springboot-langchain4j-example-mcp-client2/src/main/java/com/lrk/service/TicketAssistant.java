@@ -5,7 +5,8 @@ import dev.langchain4j.service.TokenStream;
 import dev.langchain4j.service.UserMessage;
 
 /**
- * 查票助手。工具由 {@link AiChatService} 在创建时绑到某一条传输链路上。
+ * 查票助手的公共定义。三个子接口只差在 {@code @AiService} 绑定的工具，
+ * 也就是用哪条传输方式调 MCP。
  */
 public interface TicketAssistant {
 

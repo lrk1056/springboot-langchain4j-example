@@ -26,7 +26,7 @@
 
 这一节的内容全仓库通用，后面不再逐模块重复。
 
-**密钥**：所有模块的模型调用都读环境变量 `AI_DASHSCOPE_API_KEY`。除 `mcp-client2` 外没设会直接启动失败；`mcp-client2` 只有聊天接口需要它，没配照样启动。
+**密钥**：所有模块的模型调用都读环境变量 `AI_DASHSCOPE_API_KEY`，没设会直接启动失败。
 
 ```bash
 export AI_DASHSCOPE_API_KEY=sk-xxxxxxxx
@@ -255,18 +255,33 @@ uvx mcp-proxy --transport streamablehttp --port 18081 -- npx -y 12306-mcp
 
 | 文件 | 作用 |
 | --- | --- |
-| `TicketAssistant` | `@SystemMessage` 写查票流程，方法返回 `TokenStream` |
+| `TicketAssistant` | 父接口，`@SystemMessage` 写查票流程，方法返回 `TokenStream` |
+| `Stdio/Sse/StreamableTicketAssistant` | 三个 `@AiService` 接口，只差 `tools` 指向哪份工具 |
 | `RailwayTools` | 三个 `@Tool` 方法，内部转给 `gateway.callTool(...)`，参数名对齐 12306 的 schema |
-| `AiChatService` | 按 `{transport}` 组装 `AiServices`，模型用 `qwen3.7-plus` |
+| `ToolsConfig` | 给三条传输各注册一份 `RailwayTools` |
+| `AiChatService` | 按 `{transport}` 从容器里挑对应的 assistant |
+
+接口本身很短，换传输只改一个属性：
+
+```java
+@AiService(
+        wiringMode = AiServiceWiringMode.EXPLICIT,
+        streamingChatModel = "openAiStreamingChatModel",
+        tools = "stdioTicketTools")
+public interface StdioTicketAssistant extends TicketAssistant {
+}
+```
+
+模型不写代码，`application.yaml` 里的 `langchain4j.open-ai.chat-model` 和 `streaming-chat-model` 会装配出 `openAiChatModel`、`openAiStreamingChatModel` 两个 bean，注解里按名字引用就行。
 
 ```bash
 export AI_DASHSCOPE_API_KEY=sk-xxx
 curl -N "http://127.0.0.1:8082/mcp2/stdio/chat?message=北京到郑州的高铁票有多少车次"
 ```
 
-返回 `text/event-stream`，每个 token 一条 `data:`，工具调用的中间轮次不会出现在输出里。实测 stdio 答 26 个车次，sse 答 25 个并解释同一趟车分两段停郑州东和郑州，两个数都对。
+返回 `text/event-stream`，每个 token 一条 `data:`，工具调用的中间轮次不会出现在输出里。实测 stdio 答 25 条记录（折算 24 趟），sse 答 24 趟，都解释了 G1587 分停郑州东和郑州。
 
-没配密钥时应用照常启动，聊天接口返回 503 并提示缺 `AI_DASHSCOPE_API_KEY`。streamable 这条链路当前上游返回 401，ModelScope 对它的 `/mcp` 端点要鉴权，`sse` 和 `stdio` 不受影响。
+`api-key` 写的是 `${AI_DASHSCOPE_API_KEY}`，没设这个变量应用启动就会失败；想允许无密钥启动就改成 `${AI_DASHSCOPE_API_KEY:}`。streamable 这条链路当前上游返回 401，ModelScope 对它的 `/mcp` 端点要鉴权，`sse` 和 `stdio` 不受影响。
 
 ### 4.13 springboot-langchain4j-example-multimodality：图片理解
 

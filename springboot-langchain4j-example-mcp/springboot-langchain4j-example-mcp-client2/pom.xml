@@ -45,11 +45,16 @@
             <version>${langchain.version}</version>
         </dependency>
 
-        <!-- AiService 示例：用 OpenAI 兼容协议调 DashScope 的流式模型 -->
+        <!-- AiService：模型按 application.yaml 的 langchain4j.open-ai.* 自动装配 -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
-            <artifactId>langchain4j-open-ai</artifactId>
-            <version>${langchain.version}</version>
+            <artifactId>langchain4j-open-ai-spring-boot4-starter</artifactId>
+            <version>${langchain-starter.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-spring-boot4-starter</artifactId>
+            <version>${langchain-starter.version}</version>
         </dependency>
 
         <!-- SSE 分支：LangChain4j 1.24 已移除 HTTP+SSE 传输，改用官方 MCP Java SDK -->
