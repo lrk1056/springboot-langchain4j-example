@@ -33,7 +33,7 @@ public class StreamableHttpGateway extends Langchain4jMacGatewaySupport {
     }
 
     private String url() {
-        return "https://mcp.api-inference.modelscope.net//mcp";
+        return "https://mcp.api-inference.modelscope.net/3458d2402b5c45/mcp";
     }
 
     @Override

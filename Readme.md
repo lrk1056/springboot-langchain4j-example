@@ -215,12 +215,14 @@ SSE 这一格需要解释：LangChain4j 1.24 的 `langchain4j-mcp` 已经删掉�
 | mcpServers 写法 | 代码位置 |
 | --- | --- |
 | `{"command":"npx","args":["-y","12306-mcp"]}` | `StdioGateway` 的 `List.of("npx", "-y", "12306-mcp")` |
-| `{"type":"sse","url":"https://mcp-.api-inference.modelscope.net/sse"}` | `SseGateway.url()` |
-| `{"type":"streamable_http","url":"https://mcp.api-inference.modelscope.net//mcp"}` | `StreamableHttpGateway.url()` |
+| `{"type":"sse","url":"https://mcp.api-inference.modelscope.net/3458d2402b5c45/sse"}` | `SseGateway.url()` |
+| `{"type":"streamable_http","url":"https://mcp.api-inference.modelscope.net/3458d2402b5c45/mcp"}` | `StreamableHttpGateway.url()` |
 
 三个分支都是 `url()` 里返回字面量，`mcpClient()` 里用同一个字面量建传输，超时、客户端名、协议版本也都就近写成 60 秒、`springboot-langchain4j-example-mcp-client2`、`2025-06-18`。`application.yaml` 剩端口和日志级别。
 
-地址是按 ModelScope「接入方式」面板里的模板填的，直接跑只有 stdio 可用：streamable 那个双斜杠地址返回 404 `record not found`，sse 那个以 `-` 结尾的主机名在 JDK 里不是合法 URI，`URI.getHost()` 为 `null`，`HttpClient` 直接拒绝（curl 能连上，Java 不行）。换到自己的部署实例时把 `/部署ID/` 补进路径、主机名用 `mcp.api-inference.modelscope.net` 就能通。
+两个 HTTP 地址是 ModelScope 上真实部署的实例，路径里的 `3458d2402b5c45` 是部署 ID，换实例时替换这一段即可。
+
+SSE 这里踩过一个坑值得记一下：官方 SDK 用 `baseUri.resolve(sseEndpoint)` 拼地址，如果 `baseUri` 不以 `/` 结尾，`resolve("/sse")` 会把最后一段替换掉，`.../3458d2402b5c45` 变成 `https://host/sse`，ModelScope 返回 404 `record not found`。所以 `SseGateway` 把 base 补成 `.../3458d2402b5c45/`，endpoint 用相对写法 `sse`。服务端返回的 `event: endpoint` 是根路径 `/messages/?session_id=...`，按绝对路径解析正好落在网关根上，这个不用改。
 
 进程由应用按需拉起、随应用关闭一起结束，不需要事先暴露任何端点。
 
@@ -244,7 +246,7 @@ uvx mcp-proxy --transport sse --port 18080 -- npx -y 12306-mcp
 uvx mcp-proxy --transport streamablehttp --port 18081 -- npx -y 12306-mcp
 ```
 
-按当前写死的地址实测：stdio 正常，`tools/list` 返回 8 个工具，`get-current-date` 返回当天日期；streamable 返回 503 并带 `404 record not found`；sse 返回 503，原因是主机名以 `-` 结尾，JDK 不认这个 URI。把真实部署 ID 填进去之后，三条链路应该一致。
+三条链路都实测过：`tools/list` 各返回 8 个工具，`get-current-date` 都是 `2026-12-02`。
 
 ### 4.13 springboot-langchain4j-example-multimodality：图片理解
 

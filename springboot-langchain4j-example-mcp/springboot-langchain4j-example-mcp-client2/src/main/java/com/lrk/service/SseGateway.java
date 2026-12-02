@@ -38,7 +38,7 @@ public class SseGateway implements McpGateway {
     }
 
     private String url() {
-        return "https://mcp-.api-inference.modelscope.net/sse";
+        return "https://mcp.api-inference.modelscope.net/3458d2402b5c45/sse";
     }
 
     private McpSyncClient client() {
@@ -53,7 +53,7 @@ public class SseGateway implements McpGateway {
             try {
                 HttpClientSseClientTransport transport = HttpClientSseClientTransport
                         .builder(baseUri(url()))
-                        .sseEndpoint("/sse")
+                        .sseEndpoint(sseEndpoint(url()))
                         .build();
 
                 McpSyncClient created = McpClient.sync(transport)
@@ -65,22 +65,25 @@ public class SseGateway implements McpGateway {
                 client = created;
                 return created;
             } catch (Exception e) {
-                throw new ExternalMcpException(TRANSPORT, "https://mcp-.api-inference.modelscope.net/sse", "连接外部 MCP 服务失败：" + e.getMessage(), e);
+                throw new ExternalMcpException(TRANSPORT, url(), "连接外部 MCP 服务失败：" + e.getMessage(), e);
             }
         }
     }
 
     /**
-     * SSE 地址通常写成 http://host:port/sse，SDK 的 builder 需要 baseUri + sseEndpoint，
-     * 这里把结尾的 /sse 拆掉。
+     * SDK 用 {@code baseUri.resolve(sseEndpoint)} 拼地址。base 必须以 / 结尾，
+     * 否则 URI.resolve 会把最后一段当成文件名替换掉，部署 ID 就丢了：
+     * {@code .../3458d2402b5c45} resolve {@code /sse} 得到 {@code https://host/sse}，
+     * ModelScope 那边就回 404 record not found。
      */
     private String baseUri(String sseUrl) {
-        String url = sseUrl == null ? "" : sseUrl.trim();
-        int index = url.lastIndexOf("/sse");
-        if (index > 0) {
-            return url.substring(0, index);
-        }
-        return url;
+        String url = sseUrl.trim();
+        return url.substring(0, url.lastIndexOf('/') + 1);
+    }
+
+    private String sseEndpoint(String sseUrl) {
+        String url = sseUrl.trim();
+        return url.substring(url.lastIndexOf('/') + 1);
     }
 
     @Override
