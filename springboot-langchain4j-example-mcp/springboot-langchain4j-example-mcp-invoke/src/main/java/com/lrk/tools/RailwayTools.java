@@ -1,6 +1,7 @@
-package com.lrk.service;
+package com.lrk.tools;
 
-import com.lrk.dto.Mcp2Views.ToolCallResult;
+import com.lrk.dto.McpInvokeViews.ToolCallResult;
+import com.lrk.service.McpGateway;
 import dev.langchain4j.agent.tool.P;
 import dev.langchain4j.agent.tool.Tool;
 

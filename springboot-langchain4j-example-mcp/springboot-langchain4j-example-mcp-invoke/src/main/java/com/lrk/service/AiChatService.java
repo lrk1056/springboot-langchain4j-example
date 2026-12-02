@@ -14,9 +14,7 @@ public class AiChatService {
 
     private final Map<String, TicketAssistant> assistants = new LinkedHashMap<>();
 
-    public AiChatService(StreamableTicketAssistant streamable,
-                         SseTicketAssistant sse,
-                         StdioTicketAssistant stdio) {
+    public AiChatService(StreamableTicketAssistant streamable, SseTicketAssistant sse, StdioTicketAssistant stdio) {
         assistants.put("streamable-http", streamable);
         assistants.put("sse", sse);
         assistants.put("stdio", stdio);

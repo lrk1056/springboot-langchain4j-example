@@ -1,27 +1,26 @@
-package com.lrk.service;
+package com.lrk.mcp;
 
+import com.lrk.exception.ExternalMcpException;
 import dev.langchain4j.mcp.client.DefaultMcpClient;
 import dev.langchain4j.mcp.client.McpClient;
-import dev.langchain4j.mcp.client.transport.stdio.StdioMcpTransport;
+import dev.langchain4j.mcp.client.transport.http.StreamableHttpMcpTransport;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
-import java.util.List;
-import java.util.Map;
 
 /**
- * stdio 分支：应用自己拉起 {@code npx -y 12306-mcp} 子进程，走标准输入输出通信。
+ * Streamable HTTP 分支：单端点 {@code /mcp}，按需把响应升级成事件流。
  *
- * <p>对应 mcpServers 配置：
- * {@code {"command":"npx","args":["-y","12306-mcp"]}}。</p>
+ * <p>地址直接写在这里，对应 mcpServers 配置：
+ * {@code {"type":"streamable_http","url":"https://mcp.api-inference.modelscope.net/mcp"}}。</p>
  */
 @Log4j2
 @Service
-public class StdioGateway extends Langchain4jMacGatewaySupport {
+public class StreamableHttpGateway extends Langchain4jMacGatewaySupport {
 
-    public static final String TRANSPORT = "stdio";
+    public static final String TRANSPORT = "streamable-http";
 
     private final Object lock = new Object();
 
@@ -32,9 +31,8 @@ public class StdioGateway extends Langchain4jMacGatewaySupport {
         return TRANSPORT;
     }
 
-    /** stdio 没有 URL，返回完整命令，方便在报错和 /info 里看出拉起了什么。 */
     private String url() {
-        return "npx -y 12306-mcp";
+        return "https://mcp.api-inference.modelscope.net/3458d2402b5c45/mcp";
     }
 
     @Override
@@ -48,12 +46,15 @@ public class StdioGateway extends Langchain4jMacGatewaySupport {
                 return client;
             }
             try {
-                StdioMcpTransport transport = StdioMcpTransport.builder()
-                        .command(List.of("npx", "-y", "12306-mcp"))
-                        .environment(Map.of())
-                        .logEvents(true)
+                // 创建 Streamable + HTTP 传输层
+                StreamableHttpMcpTransport transport = StreamableHttpMcpTransport.builder()
+                        .url(url())
+                        .timeout(Duration.ofSeconds(60))
+                        .logRequests(true)
+                        .logResponses(true)
                         .build();
 
+                // 创建 MCP 客户端
                 client = DefaultMcpClient.builder()
                         .transport(transport)
                         .key("external-12306")
@@ -67,7 +68,8 @@ public class StdioGateway extends Langchain4jMacGatewaySupport {
                         .build();
                 return client;
             } catch (Exception e) {
-                throw new ExternalMcpException(TRANSPORT, url(), "启动 stdio 子进程失败：" + e.getMessage(), e);
+                throw new ExternalMcpException(TRANSPORT, url(),
+                        "连接外部 MCP 服务失败：" + e.getMessage(), e);
             }
         }
     }
@@ -79,7 +81,7 @@ public class StdioGateway extends Langchain4jMacGatewaySupport {
             try {
                 current.close();
             } catch (Exception e) {
-                log.warn("关闭 stdio 客户端失败", e);
+                log.warn("关闭 streamable-http 客户端失败", e);
             }
         }
     }

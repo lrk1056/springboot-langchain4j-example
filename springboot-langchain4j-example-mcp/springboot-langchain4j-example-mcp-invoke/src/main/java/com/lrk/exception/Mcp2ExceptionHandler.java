@@ -1,12 +1,8 @@
-package com.lrk.controller;
+package com.lrk.exception;
 
-import com.lrk.service.ExternalMcpException;
 import dev.langchain4j.mcp.client.McpException;
 import io.modelcontextprotocol.spec.McpError;
-import lombok.extern.java.Log;
 import lombok.extern.log4j.Log4j2;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;

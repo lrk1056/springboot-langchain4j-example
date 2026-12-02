@@ -1,4 +1,4 @@
-package com.lrk.service;
+package com.lrk.exception;
 
 import lombok.Getter;
 

@@ -1,10 +1,11 @@
 package com.lrk.controller;
 
-import com.lrk.dto.Mcp2Views.ToolCallResult;
-import com.lrk.dto.Mcp2Views.ToolInfo;
+import com.lrk.dto.McpInvokeViews.ToolCallResult;
+import com.lrk.dto.McpInvokeViews.ToolInfo;
 import com.lrk.service.AiChatService;
 import com.lrk.service.McpGateway;
 import dev.langchain4j.service.TokenStream;
+import jakarta.annotation.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -24,8 +25,10 @@ import java.util.Map;
  * 外部 MCP 服务调用入口。三种传输共用同一套路径，只有 {transport} 不同：
  * <p>
  * ModelScope 托管的地址需要先在「我的 MCP」部署该服务后生成，形如：
- * streamable: https://mcp.api-inference.modelscope.net/{部署ID}/mcp
- * sse       : https://mcp.api-inference.modelscope.net/{部署ID}/sse
+ *      streamable: https://mcp.api-inference.modelscope.net/{部署ID}/mcp
+ *      sse       : https://mcp.api-inference.modelscope.net/{部署ID}/sse
+ *
+ * https://modelscope.cn/mcp/servers/A15570082312/12306/tools
  *
  * <pre>
  * GET  /mcp2/{transport}/tools                工具清单
@@ -36,15 +39,15 @@ import java.util.Map;
  * {transport} 取值：streamable-http（或 streamable）、sse、stdio。
  */
 @RestController
-@RequestMapping("/mcp2")
-public class Mcp2Controller {
+@RequestMapping("/mcpInvoke")
+public class McpInvokeController {
 
     private final Map<String, McpGateway> gateways = new LinkedHashMap<>();
 
-    private final AiChatService aiChatService;
+    @Resource
+    private AiChatService aiChatService;
 
-    public Mcp2Controller(List<McpGateway> gatewayList, AiChatService aiChatService) {
-        this.aiChatService = aiChatService;
+    public McpInvokeController(List<McpGateway> gatewayList) {
         for (McpGateway gateway : gatewayList) {
             gateways.put(gateway.transport(), gateway);
         }
@@ -63,7 +66,7 @@ public class Mcp2Controller {
     }
 
     /**
-     * 流式问答，返回 text/event-stream，每个 token 一条 data。
+     * 流式问答，返回 text/event-stream，每个 token 一条 data。assets/1796048153947-bfd4841f-c5cc-4ab7-8331-1a5f9a278c1b-173107-20261202155611-uqxzaor.png
      * 第三个工具调用链路（模型 → 工具 → 模型）全部走 {transport} 指定的 MCP 客户端。
      */
     @GetMapping(value = "/{transport}/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)

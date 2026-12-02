@@ -1,10 +1,11 @@
-package com.lrk.service;
+package com.lrk.mcp;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lrk.dto.Mcp2Views.ToolCallResult;
-import com.lrk.dto.Mcp2Views.ToolInfo;
+import com.lrk.dto.McpInvokeViews.ToolCallResult;
+import com.lrk.dto.McpInvokeViews.ToolInfo;
+import com.lrk.service.McpGateway;
 import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.agent.tool.ToolSpecification;
 import dev.langchain4j.mcp.client.McpClient;
@@ -14,8 +15,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * LangChain4j 客户端的公共实现：协议语义都走 {@link McpClient}，
- * 子类只决定用哪种传输、连到哪个地址。
+ * LangChain4j 客户端的公共实现：协议语义都走 {@link McpClient}，子类只决定用哪种传输、连到哪个地址。
  *
  * <p>目前有两个子类：streamable HTTP 与 stdio。SSE 分支不在这里，
  * 因为 LangChain4j 1.19 之后已经删掉了 HTTP+SSE 传输，那条链路改用官方 MCP SDK。</p>

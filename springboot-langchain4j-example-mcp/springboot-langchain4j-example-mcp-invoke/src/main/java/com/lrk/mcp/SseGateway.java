@@ -1,13 +1,14 @@
-package com.lrk.service;
+package com.lrk.mcp;
 
-import com.lrk.dto.Mcp2Views.ToolCallResult;
-import com.lrk.dto.Mcp2Views.ToolInfo;
+import com.lrk.dto.McpInvokeViews.ToolCallResult;
+import com.lrk.dto.McpInvokeViews.ToolInfo;
+import com.lrk.exception.ExternalMcpException;
+import com.lrk.service.McpGateway;
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.client.transport.HttpClientSseClientTransport;
 import io.modelcontextprotocol.spec.McpSchema;
 import jakarta.annotation.PreDestroy;
-import lombok.extern.log4j.Log4j2;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -51,11 +52,13 @@ public class SseGateway implements McpGateway {
                 return client;
             }
             try {
+                // 建立 HTTP+SSE 客户端传输
                 HttpClientSseClientTransport transport = HttpClientSseClientTransport
                         .builder(baseUri(url()))
                         .sseEndpoint(sseEndpoint(url()))
                         .build();
 
+                // 创建 MCP 同步客户端
                 McpSyncClient created = McpClient.sync(transport)
                         .requestTimeout(Duration.ofSeconds(60))
                         .initializationTimeout(Duration.ofSeconds(60))
@@ -70,17 +73,13 @@ public class SseGateway implements McpGateway {
         }
     }
 
-    /**
-     * SDK 用 {@code baseUri.resolve(sseEndpoint)} 拼地址。base 必须以 / 结尾，
-     * 否则 URI.resolve 会把最后一段当成文件名替换掉，部署 ID 就丢了：
-     * {@code .../3458d2402b5c45} resolve {@code /sse} 得到 {@code https://host/sse}，
-     * ModelScope 那边就回 404 record not found。
-     */
+    // https://mcp.api-inference.modelscope.net/3458d2402b5c45/
     private String baseUri(String sseUrl) {
         String url = sseUrl.trim();
         return url.substring(0, url.lastIndexOf('/') + 1);
     }
 
+    // sse
     private String sseEndpoint(String sseUrl) {
         String url = sseUrl.trim();
         return url.substring(url.lastIndexOf('/') + 1);
@@ -89,15 +88,13 @@ public class SseGateway implements McpGateway {
     @Override
     public List<ToolInfo> listTools() {
         return client().listTools().tools().stream()
-                .map(tool -> new ToolInfo(tool.name(), tool.description(),
-                        tool.inputSchema() == null ? Map.of() : tool.inputSchema()))
+                .map(tool -> new ToolInfo(tool.name(), tool.description(), tool.inputSchema() == null ? Map.of() : tool.inputSchema()))
                 .toList();
     }
 
     @Override
     public ToolCallResult callTool(String toolName, Map<String, Object> arguments) {
-        McpSchema.CallToolResult result = client().callTool(
-                new McpSchema.CallToolRequest(toolName, arguments == null ? Map.of() : arguments));
+        McpSchema.CallToolResult result = client().callTool(new McpSchema.CallToolRequest(toolName, arguments == null ? Map.of() : arguments));
 
         String text = result.content() == null ? "" : result.content().stream()
                 .map(content -> content instanceof McpSchema.TextContent textContent

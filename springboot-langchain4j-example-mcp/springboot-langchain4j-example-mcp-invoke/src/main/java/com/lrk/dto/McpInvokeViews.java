@@ -5,9 +5,9 @@ import java.util.Map;
 /**
  * Controller 返回给浏览器的视图对象，三种传输共用同一套结构，便于直接对比结果。
  */
-public final class Mcp2Views {
+public final class McpInvokeViews {
 
-    private Mcp2Views() {
+    private McpInvokeViews() {
     }
 
     public record ToolInfo(String name, String description, Map<String, Object> parameters) {

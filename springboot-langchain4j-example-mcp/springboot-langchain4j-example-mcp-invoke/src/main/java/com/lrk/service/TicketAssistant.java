@@ -20,4 +20,5 @@ public interface TicketAssistant {
             日期一律用 yyyy-MM-dd，不要编造工具没有返回的信息。
             """)
     TokenStream ask(@UserMessage String question);
+
 }

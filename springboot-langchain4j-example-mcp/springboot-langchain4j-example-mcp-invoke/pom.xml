@@ -9,9 +9,9 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>com.lrk</groupId>
-    <artifactId>springboot-langchain4j-example-mcp-client2</artifactId>
+    <artifactId>springboot-langchain4j-example-mcp-invoke</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>springboot-langchain4j-example-mcp-client2</name>
+    <name>springboot-langchain4j-example-mcp-invoke</name>
     <description>外部 MCP 服务客户端：Streamable HTTP 与 SSE 两种传输对照</description>
 
     <properties>
@@ -33,6 +33,17 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- SSE 分支：LangChain4j 1.24 已移除 HTTP+SSE 传输，改用官方 MCP Java SDK -->
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp-core</artifactId>
+            <version>${mcp-sdk.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.modelcontextprotocol.sdk</groupId>
+            <artifactId>mcp-json-jackson3</artifactId>
+            <version>${mcp-sdk.version}</version>
+        </dependency>
         <!-- Streamable HTTP 分支：LangChain4j 自带 MCP 客户端 -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
@@ -45,7 +56,6 @@
             <version>${langchain.version}</version>
         </dependency>
 
-        <!-- AiService：模型按 application.yaml 的 langchain4j.open-ai.* 自动装配 -->
         <dependency>
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-open-ai-spring-boot4-starter</artifactId>
@@ -55,18 +65,6 @@
             <groupId>dev.langchain4j</groupId>
             <artifactId>langchain4j-spring-boot4-starter</artifactId>
             <version>${langchain-starter.version}</version>
-        </dependency>
-
-        <!-- SSE 分支：LangChain4j 1.24 已移除 HTTP+SSE 传输，改用官方 MCP Java SDK -->
-        <dependency>
-            <groupId>io.modelcontextprotocol.sdk</groupId>
-            <artifactId>mcp-core</artifactId>
-            <version>${mcp-sdk.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>io.modelcontextprotocol.sdk</groupId>
-            <artifactId>mcp-json-jackson3</artifactId>
-            <version>${mcp-sdk.version}</version>
         </dependency>
 
         <dependency>

@@ -45,3 +45,6 @@ build/
 ### 日志与本地配置 ###
 *.log
 application-local.yaml
+
+### 本地工具状态 ###
+.omc/

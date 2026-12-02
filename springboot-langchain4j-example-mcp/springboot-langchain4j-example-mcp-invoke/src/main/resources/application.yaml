@@ -1,6 +1,6 @@
 spring:
   application:
-    name: springboot-langchain4j-example-mcp-client2
+    name: springboot-langchain4j-example-mcp-invoke
 
 server:
   port: 8082

@@ -1,9 +1,9 @@
 package com.lrk.config;
 
-import com.lrk.service.RailwayTools;
-import com.lrk.service.SseGateway;
-import com.lrk.service.StdioGateway;
-import com.lrk.service.StreamableHttpGateway;
+import com.lrk.tools.RailwayTools;
+import com.lrk.mcp.SseGateway;
+import com.lrk.mcp.StdioGateway;
+import com.lrk.mcp.StreamableHttpGateway;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 

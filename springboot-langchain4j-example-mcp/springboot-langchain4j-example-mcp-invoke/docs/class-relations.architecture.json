@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "MCP Client 类关系图",
+    "subtitle": "springboot-langchain4j-example-mcp-invoke · 17 个 Java 类的继承与依赖",
+    "output": "class-relations.html"
+  },
+  "components": [
+    { "id": "aiChatService", "type": "frontend", "label": "AiChatService", "sublabel": "按 transport 选实现", "pos": [40, 120], "size": [180, 64] },
+    { "id": "ticketAssistant", "type": "frontend", "label": "TicketAssistant", "sublabel": "@SystemMessage + ask()", "pos": [280, 127], "size": [200, 50] },
+    { "id": "streamableAsst", "type": "frontend", "label": "StreamableTicketAssistant", "sublabel": "tools=streamableTicketTools", "pos": [540, 40], "size": [200, 50] },
+    { "id": "sseAsst", "type": "frontend", "label": "SseTicketAssistant", "sublabel": "tools=sseTicketTools", "pos": [540, 115], "size": [200, 50] },
+    { "id": "stdioAsst", "type": "frontend", "label": "StdioTicketAssistant", "sublabel": "tools=stdioTicketTools", "pos": [540, 190], "size": [200, 50] },
+    { "id": "toolsConfig", "type": "backend", "label": "ToolsConfig", "sublabel": "3 个 @Bean", "tag": "new RailwayTools(gw)", "pos": [790, 32], "size": [200, 66] },
+    { "id": "railwayTools", "type": "frontend", "label": "RailwayTools", "sublabel": "@Tool × 3", "pos": [790, 128], "size": [200, 64] },
+    { "id": "controller", "type": "frontend", "label": "McpInvokeController", "sublabel": "/mcpInvoke/{transport}", "pos": [40, 320], "size": [190, 84] },
+    { "id": "mcpGateway", "type": "messagebus", "label": "McpGateway", "sublabel": "transport/listTools/callTool", "pos": [790, 340], "size": [200, 60] },
+    { "id": "views", "type": "messagebus", "label": "McpInvokeViews", "sublabel": "ToolInfo / ToolCallResult", "pos": [1120, 338], "size": [200, 64] },
+    { "id": "boot", "type": "frontend", "label": "ExampleMcpClientInvokeApplication", "tag": "@SpringBootApplication", "pos": [1050, 32], "size": [280, 66] },
+    { "id": "sseGw", "type": "backend", "label": "SseGateway", "sublabel": "官方 SDK · HTTP+SSE", "pos": [790, 460], "size": [210, 64] },
+    { "id": "support", "type": "backend", "label": "Langchain4jMacGatewaySupport", "sublabel": "abstract · 模板方法", "pos": [510, 607], "size": [210, 50] },
+    { "id": "streamableGw", "type": "backend", "label": "StreamableHttpGateway", "sublabel": "/mcp 单端点", "pos": [790, 600], "size": [210, 64] },
+    { "id": "stdioGw", "type": "backend", "label": "StdioGateway", "sublabel": "子进程 stdin/stdout", "pos": [790, 700], "size": [210, 64] },
+    { "id": "msSse", "type": "cloud", "label": "ModelScope SSE", "sublabel": "{部署ID}/sse", "pos": [1120, 460], "size": [190, 64] },
+    { "id": "msMcp", "type": "cloud", "label": "ModelScope /mcp", "sublabel": "streamable 端点", "pos": [1120, 600], "size": [190, 64] },
+    { "id": "npx", "type": "external", "label": "12306-mcp", "sublabel": "npx 拉起的子进程", "pos": [1120, 700], "size": [190, 64] },
+    { "id": "externalMcpException", "type": "security", "label": "ExternalMcpException", "sublabel": "transport / url", "pos": [60, 604], "size": [210, 56] },
+    { "id": "handler", "type": "security", "label": "Mcp2ExceptionHandler", "sublabel": "@RestControllerAdvice", "pos": [60, 720], "size": [210, 56] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "MCP 传输网关层（实现 McpGateway）", "wraps": ["sseGw", "support", "streamableGw", "stdioGw"] },
+    { "kind": "security-group", "label": "异常统一转换", "wraps": ["externalMcpException", "handler"] }
+  ],
+  "connections": [
+    { "from": "controller", "to": "aiChatService", "label": "chat()", "variant": "emphasis", "fromSide": "top", "toSide": "bottom" },
+    { "from": "controller", "to": "mcpGateway", "label": "工具直调", "variant": "emphasis", "fromSide": "right", "toSide": "left" },
+    { "from": "aiChatService", "to": "ticketAssistant", "label": "select", "fromSide": "right", "toSide": "left" },
+    { "from": "ticketAssistant", "to": "streamableAsst" },
+    { "from": "ticketAssistant", "to": "sseAsst" },
+    { "from": "ticketAssistant", "to": "stdioAsst" },
+    { "from": "streamableAsst", "to": "railwayTools", "variant": "dashed", "toSide": "top" },
+    { "from": "sseAsst", "to": "railwayTools", "variant": "dashed" },
+    { "from": "stdioAsst", "to": "railwayTools", "variant": "dashed", "toSide": "bottom" },
+    { "from": "toolsConfig", "to": "railwayTools", "fromSide": "bottom", "toSide": "top" },
+    { "from": "railwayTools", "to": "mcpGateway", "label": "callTool", "variant": "emphasis", "fromSide": "bottom", "toSide": "top", "labelDy": 74 },
+    { "from": "mcpGateway", "to": "sseGw", "fromSide": "bottom", "toSide": "top" },
+    { "from": "mcpGateway", "to": "views", "label": "返回类型", "variant": "dashed", "fromSide": "right", "toSide": "left" },
+    { "from": "support", "to": "streamableGw", "label": "extends", "fromSide": "right", "toSide": "left" },
+    { "from": "support", "to": "stdioGw", "label": "extends", "fromSide": "right", "toSide": "left" },
+    { "from": "support", "to": "externalMcpException", "label": "抛出", "variant": "security", "fromSide": "left", "toSide": "right" },
+    { "from": "externalMcpException", "to": "handler", "label": "→ 503", "fromSide": "bottom", "toSide": "top", "labelDy": 27 },
+    { "from": "sseGw", "to": "msSse", "label": "HTTP+SSE", "fromSide": "right", "toSide": "left" },
+    { "from": "streamableGw", "to": "msMcp", "label": "POST /mcp", "fromSide": "right", "toSide": "left" },
+    { "from": "stdioGw", "to": "npx", "label": "npx -y 12306-mcp", "fromSide": "right", "toSide": "left" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "AI 服务层",
+      "items": [
+        "TicketAssistant 定义 @SystemMessage 提示词与 ask()，返回 TokenStream",
+        "三个 @AiService 子接口只差 tools 属性，各绑定一份 RailwayTools bean",
+        "AiChatService 按 transport 选实现，并允许 streamable 简写"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "统一门面",
+      "items": [
+        "McpGateway 只暴露 transport / listTools / callTool 三个方法",
+        "RailwayTools 用 @Tool 包出 currentDate、stationCodes、tickets",
+        "Controller 直调与 AiService 工具调用最终都落到同一个 Gateway"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "传输实现",
+      "items": [
+        "StreamableHttpGateway 与 StdioGateway 继承 Langchain4jMacGatewaySupport",
+        "SseGateway 直接实现 McpGateway，改走官方 MCP Java SDK",
+        "ToolsConfig 为每条链路各建一个 RailwayTools，构造参数是对应 Gateway"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "异常与视图",
+      "items": [
+        "各 Gateway 连不上外部服务时抛 ExternalMcpException，统一转 503",
+        "Langchain4j 的 McpException 与 SDK 的 McpError 转 502 JSON",
+        "ToolInfo / ToolCallResult 定义在 McpInvokeViews 中，三种传输共用"
+      ]
+    },
+    {
+      "dot": "slate",
+      "title": "启动类",
+      "items": [
+        "ExampleMcpClientInvokeApplication 是 @SpringBootApplication 启动入口"
+      ]
+    }
+  ]
+}
