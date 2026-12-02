@@ -13,6 +13,7 @@ server:
 # 未部署时可用本地桥接复现（见 Readme）：
 #   uvx mcp-proxy --transport streamablehttp --port 18081 -- npx -y 12306-mcp
 #   uvx mcp-proxy --transport sse --port 18080 -- npx -y 12306-mcp
+# stdio 方式不需要外部端点，应用会自己拉起 npx -y 12306-mcp 子进程。
 mcp:
   external:
     server-name: 12306
@@ -24,6 +25,13 @@ mcp:
     protocol-version: 2025-06-18
     client-name: springboot-langchain4j-example-mcp-client2
     client-version: 1.0.0
+    # stdio：本地拉起子进程，等价于 mcpServers 里的 command + args + env
+    stdio-command:
+      - npx
+      - "-y"
+      - 12306-mcp
+    stdio-environment: {}
+    stdio-log-events: false
 
 logging:
   level:

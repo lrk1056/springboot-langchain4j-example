@@ -74,7 +74,7 @@ public interface Assistant2Service { String chat(String userMessage); }
 | [springboot-langchain4j-example-tools](springboot-langchain4j-example-tools) | 工具调用 | `WeatherTool`、`WeatherAssistantService` | `@Tool` 与 `tools = {...}` |
 | [springboot-langchain4j-example-embedding](springboot-langchain4j-example-embedding) | 向量基础 | `SimpleEmController`、`StoreEmController` | 向量生成、距离计算、Redis 向量库 |
 | [springboot-langchain4j-example-rag](springboot-langchain4j-example-rag) | RAG | `RagController`、`RagService` | 解析、切分、入库、检索增强 |
-| [springboot-langchain4j-example-mcp](springboot-langchain4j-example-mcp) | MCP 三件套 | server、client、client2 三个应用 | 自建服务 + 两种传输接外部服务 |
+| [springboot-langchain4j-example-mcp](springboot-langchain4j-example-mcp) | MCP 三件套 | server、client、client2 三个应用 | 自建服务 + 三种传输接外部服务 |
 | [springboot-langchain4j-example-multimodality](springboot-langchain4j-example-multimodality) | 多模态图片理解 | `VisionAssistantService` | 图片走 `ImageContent` |
 
 ## 4. 各模块重点
@@ -198,31 +198,55 @@ curl -s http://localhost:8080/mcp \
 
 **client2**（`springboot-langchain4j-example-mcp-client2`，8082）
 
-接的是第三方服务，不是自己写的 server：ModelScope 上的 `12306`（[mcp/servers/A15570082312/12306](https://modelscope.cn/mcp/servers/A15570082312/12306)）。重点不在聊天，而在**同一套 Controller 分别验证两种传输**。
+接的是第三方服务，不是自己写的 server：ModelScope 上的 `12306`（[mcp/servers/A15570082312/12306](https://modelscope.cn/mcp/servers/A15570082312/12306)）。重点不在聊天，而在**同一套 Controller 分别验证 streamable HTTP、SSE、stdio 三种传输**。
 
-Streamable HTTP 用 LangChain4j 的 `StreamableHttpMcpTransport`。SSE 这一步绕不开一个事实：LangChain4j 1.24 的 `langchain4j-mcp` 里已经没有 HTTP+SSE 客户端传输，只剩 streamable HTTP、stdio、websocket 三种，所以 SSE 分支改用官方 MCP Java SDK 的 `HttpClientSseClientTransport`。
+三种传输的实现分工：
 
-两套客户端被藏在同一个 `McpGateway` 接口后面，Controller 只认 `{transport}` 路径参数，因此调用方看到的返回结构完全一致：
+| 传输 | 客户端 | 连接方式 |
+| --- | --- | --- |
+| streamable-http | LangChain4j `StreamableHttpMcpTransport` | 单端点 `/mcp`，响应按需升级为事件流 |
+| sse | 官方 MCP SDK `HttpClientSseClientTransport` | `GET /sse` 建长连接，POST 发消息 |
+| stdio | LangChain4j `StdioMcpTransport` | 拉起本地子进程，走标准输入输出 |
+
+SSE 这一格需要解释：LangChain4j 1.24 的 `langchain4j-mcp` 已经删掉了 HTTP+SSE 客户端传输（`HttpMcpTransport` 在 1.19.0-beta29 被移除，1.18.1-beta28 是最后一个带它的版本），只剩 streamable HTTP、stdio、websocket 三种，所以这条链路改用官方 SDK。
+
+stdio 对应 mcpServers 配置里的 `command`、`args`、`env`，在本模块里是三个配置项：
+
+```yaml
+mcp:
+  external:
+    stdio-command: [npx, "-y", 12306-mcp]   # command + args
+    stdio-environment: {}                    # 等价于 env
+    stdio-log-events: false                  # true 时把原始报文打进日志
+```
+
+进程由应用按需拉起、随应用关闭一起结束，不需要事先暴露任何端点。
+
+三套客户端被藏在同一个 `McpGateway` 接口后面，Controller 只认 `{transport}` 路径参数，因此调用方看到的返回结构完全一致：
 
 | 接口 | 作用 |
 | --- | --- |
-| `GET /mcp2/info` | 当前服务名、协议版本、两条端点 |
+| `GET /mcp2/info` | 当前服务名、协议版本、三条链路 |
 | `GET /mcp2/{transport}/health` | ping 外部服务 |
 | `GET /mcp2/{transport}/tools` | tools/list，带参数 schema |
 | `POST /mcp2/{transport}/tools/{toolName}` | tools/call，body 为参数 JSON |
 | `GET /mcp2/{transport}/resources` | resources/list |
 | `GET /mcp2/{transport}/prompts` | prompts/list |
 
-`{transport}` 取 `streamable-http`（简写 `streamable`）或 `sse`。
+`{transport}` 取 `streamable-http`（简写 `streamable`）、`sse` 或 `stdio`。
 
-客户端是懒加载的：第一次调用才建连，外部服务连不上也不影响应用启动，失败会返回 503 并带上实际使用的地址。`mcp.external.token` 非空时，两条链路都会带 `Authorization: Bearer`。
+客户端是懒加载的：第一次调用才建连，外部服务连不上也不影响应用启动，失败会返回 503 并带上实际使用的地址（stdio 返回的是完整命令）。`mcp.external.token` 非空时，streamable 与 sse 会带 `Authorization: Bearer`。
 
 ModelScope 的托管地址要在「我的 MCP」里部署该服务后生成，形如 `https://mcp.api-inference.modelscope.net/{部署ID}/mcp` 与 `.../{部署ID}/sse`，直接拼服务 ID 会得到 `record not found`。本地复现：
 
 ```bash
+# streamable 与 sse 需要先把端点暴露出来
 uvx mcp-proxy --transport sse --port 18080 -- npx -y 12306-mcp
 uvx mcp-proxy --transport streamablehttp --port 18081 -- npx -y 12306-mcp
+# stdio 不需要，应用自己拉子进程
 ```
+
+三条链路的验证结果一致：`tools/list` 都返回同一份 8 个工具，`get-current-date` 都返回当天日期。
 
 ### 4.13 springboot-langchain4j-example-multimodality：图片理解
 
@@ -241,10 +265,10 @@ uvx mcp-proxy --transport streamablehttp --port 18081 -- npx -y 12306-mcp
 | 3. 控制输出 | prompt、structured-output | 提示词可控，输出可解析 |
 | 4. 上下文与外部能力 | chatmemory、tools | 多轮会话隔离，模型能查真实数据 |
 | 5. 私有知识 | embedding、rag | 向量检索与最小 RAG 闭环 |
-| 6. 能力复用 | mcp | 自建服务、两种传输接外部服务 |
+| 6. 能力复用 | mcp | 自建服务、三种传输接外部服务 |
 | 7. 输入扩展 | multimodality | 图文混合输入 |
 
-依赖顺序：`chatmemory`、`tools`、`embedding`、`rag` 需要先有 Redis 和 RediSearch；`mcp-client` 要先启 server；`mcp-client2` 要先有可用的外部端点；`ollama` 相关模块要先 `ollama pull`。
+依赖顺序：`chatmemory`、`tools`、`embedding`、`rag` 需要先有 Redis 和 RediSearch；`mcp-client` 要先启 server；`mcp-client2` 的 streamable 与 sse 要先有可用端点，stdio 只要求本机有 `npx`；`ollama` 相关模块要先 `ollama pull`。
 
 ## 6. 运行与排错
 
@@ -256,10 +280,11 @@ cd springboot-langchain4j-example-rag && ./mvnw spring-boot:run
 cd springboot-langchain4j-example-mcp/springboot-langchain4j-example-mcp-server && ./mvnw spring-boot:run
 cd springboot-langchain4j-example-mcp/springboot-langchain4j-example-mcp-client && ./mvnw spring-boot:run
 
-# MCP 外部服务，先起两种传输的端点，再起应用
+# MCP 外部服务，streamable 与 sse 先起端点，stdio 不用
 uvx mcp-proxy --transport sse --port 18080 -- npx -y 12306-mcp
 uvx mcp-proxy --transport streamablehttp --port 18081 -- npx -y 12306-mcp
 cd springboot-langchain4j-example-mcp/springboot-langchain4j-example-mcp-client2 && ./mvnw spring-boot:run
+curl http://127.0.0.1:8082/mcp2/stdio/tools
 curl http://127.0.0.1:8082/mcp2/streamable-http/tools
 curl http://127.0.0.1:8082/mcp2/sse/tools
 ```
@@ -276,7 +301,7 @@ curl http://127.0.0.1:8082/mcp2/sse/tools
 | 流式接口中文乱码 | `produces` 没写 `charset=utf-8` |
 | 结构化输出字段缺失 | `@Description` 太笼统，模型不知道该怎么填 |
 | mcp-client2 报 `record not found` | ModelScope 托管地址要部署后生成，不能直接拼服务 ID |
-| mcp-client2 报 `MCP_SERVER_UNREACHABLE` | 端点没起或地址写错，返回体里的 `url` 就是实际请求地址 |
+| mcp-client2 报 `MCP_SERVER_UNREACHABLE` | 端点没起或地址写错，返回体里的 `url` 就是实际请求地址；stdio 则检查 `npx` 是否在 PATH、包能否下载 |
 
 ## 7. 课件与作者
 

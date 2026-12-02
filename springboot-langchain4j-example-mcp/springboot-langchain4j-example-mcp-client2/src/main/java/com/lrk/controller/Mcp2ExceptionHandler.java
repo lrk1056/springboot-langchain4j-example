@@ -33,9 +33,16 @@ public class Mcp2ExceptionHandler {
         body.put("transport", e.getTransport());
         body.put("url", e.getUrl());
         body.put("message", e.getMessage());
-        body.put("hint", "确认 mcp.external." + ("sse".equals(e.getTransport()) ? "sse-url" : "streamable-url")
-                + " 指向可访问的端点，必要时配置 mcp.external.token");
+        body.put("hint", "确认 mcp.external." + hintKey(e.getTransport()) + " 配置正确，stdio 方式还需确认命令在 PATH 中");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
+    }
+
+    private String hintKey(String transport) {
+        return switch (transport) {
+            case "sse" -> "sse-url";
+            case "stdio" -> "stdio-command";
+            default -> "streamable-url";
+        };
     }
 
     /** LangChain4j 客户端侧的 JSON-RPC 错误。 */

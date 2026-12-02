@@ -58,12 +58,9 @@ public class SseGateway implements McpGateway {
                 return client;
             }
             try {
-                HttpClientSseClientTransport.Builder transportBuilder =
-                        HttpClientSseClientTransport.builder(baseUri(props.getSseUrl()))
-                                .sseEndpoint("/sse");
+                HttpClientSseClientTransport.Builder transportBuilder = HttpClientSseClientTransport.builder(baseUri(props.getSseUrl())).sseEndpoint("/sse");
                 if (StringUtils.hasText(props.getToken())) {
-                    transportBuilder.requestBuilder(HttpRequest.newBuilder()
-                            .header("Authorization", "Bearer " + props.getToken()));
+                    transportBuilder.requestBuilder(HttpRequest.newBuilder().header("Authorization", "Bearer " + props.getToken()));
                 }
 
                 McpSyncClient created = McpClient.sync(transportBuilder.build())
@@ -75,8 +72,7 @@ public class SseGateway implements McpGateway {
                 client = created;
                 return created;
             } catch (Exception e) {
-                throw new ExternalMcpException(TRANSPORT, props.getSseUrl(),
-                        "连接外部 MCP 服务失败：" + e.getMessage(), e);
+                throw new ExternalMcpException(TRANSPORT, props.getSseUrl(), "连接外部 MCP 服务失败：" + e.getMessage(), e);
             }
         }
     }

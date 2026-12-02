@@ -4,6 +4,8 @@ import lombok.Data;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.time.Duration;
+import java.util.List;
+import java.util.Map;
 
 /**
  * 外部 MCP 服务连接配置，对应 application.yaml 中的 {@code mcp.external.*}。
@@ -27,6 +29,18 @@ public class ExternalMcpProps {
 
     /** 需要鉴权的服务填这里，非空时以 Authorization: Bearer 发送。 */
     private String token = "";
+
+    /**
+     * stdio 方式的启动命令，等价于 mcpServers 配置里的 command + args。
+     * 例如 npx + [-y, 12306-mcp]。
+     */
+    private List<String> stdioCommand = List.of("npx", "-y", "12306-mcp");
+
+    /** 传给子进程的额外环境变量，等价于 mcpServers 配置里的 env。 */
+    private Map<String, String> stdioEnvironment = Map.of();
+
+    /** 是否把子进程的原始报文打到日志。 */
+    private boolean stdioLogEvents = false;
 
     /** 初始化、列工具、调工具、读资源的超时时间。 */
     private Duration timeout = Duration.ofSeconds(60);
