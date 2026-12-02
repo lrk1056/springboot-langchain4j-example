@@ -2,14 +2,20 @@ package com.lrk.controller;
 
 import com.lrk.dto.Mcp2Views.ToolCallResult;
 import com.lrk.dto.Mcp2Views.ToolInfo;
+import com.lrk.service.AiChatService;
 import com.lrk.service.McpGateway;
+import dev.langchain4j.service.TokenStream;
+import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +26,7 @@ import java.util.Map;
  * <pre>
  * GET  /mcp2/{transport}/tools                工具清单
  * POST /mcp2/{transport}/tools/{toolName}     调用工具，body 为参数 JSON
+ * GET  /mcp2/{transport}/chat?message=...     AiService 流式问答，走同一条传输
  * </pre>
  *
  * {transport} 取值：streamable-http（或 streamable）、sse、stdio。
@@ -30,7 +37,10 @@ public class Mcp2Controller {
 
     private final Map<String, McpGateway> gateways = new LinkedHashMap<>();
 
-    public Mcp2Controller(List<McpGateway> gatewayList) {
+    private final AiChatService aiChatService;
+
+    public Mcp2Controller(List<McpGateway> gatewayList, AiChatService aiChatService) {
+        this.aiChatService = aiChatService;
         for (McpGateway gateway : gatewayList) {
             gateways.put(gateway.transport(), gateway);
         }
@@ -46,6 +56,27 @@ public class Mcp2Controller {
                                    @PathVariable String toolName,
                                    @RequestBody(required = false) Map<String, Object> arguments) {
         return gateway(transport).callTool(toolName, arguments);
+    }
+
+    /**
+     * 流式问答，返回 text/event-stream，每个 token 一条 data。
+     * 第三个工具调用链路（模型 → 工具 → 模型）全部走 {transport} 指定的 MCP 客户端。
+     */
+    @GetMapping(value = "/{transport}/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter chat(@PathVariable String transport, @RequestParam("message") String message) {
+        SseEmitter emitter = new SseEmitter(180_000L);
+        TokenStream stream = aiChatService.chat(transport, message);
+        stream.onPartialResponse(token -> {
+                    try {
+                        emitter.send(token);
+                    } catch (IOException e) {
+                        emitter.completeWithError(e);
+                    }
+                })
+                .onCompleteResponse(response -> emitter.complete())
+                .onError(emitter::completeWithError)
+                .start();
+        return emitter;
     }
 
     private McpGateway gateway(String transport) {

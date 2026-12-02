@@ -26,7 +26,7 @@
 
 这一节的内容全仓库通用，后面不再逐模块重复。
 
-**密钥**：除 `mcp-client2` 外，所有 Spring Boot 模块都从环境变量读 `AI_DASHSCOPE_API_KEY`，没设会直接启动失败。
+**密钥**：所有模块的模型调用都读环境变量 `AI_DASHSCOPE_API_KEY`。除 `mcp-client2` 外没设会直接启动失败；`mcp-client2` 只有聊天接口需要它，没配照样启动。
 
 ```bash
 export AI_DASHSCOPE_API_KEY=sk-xxxxxxxx
@@ -74,7 +74,7 @@ public interface Assistant2Service { String chat(String userMessage); }
 | [springboot-langchain4j-example-tools](springboot-langchain4j-example-tools) | 工具调用 | `WeatherTool`、`WeatherAssistantService` | `@Tool` 与 `tools = {...}` |
 | [springboot-langchain4j-example-embedding](springboot-langchain4j-example-embedding) | 向量基础 | `SimpleEmController`、`StoreEmController` | 向量生成、距离计算、Redis 向量库 |
 | [springboot-langchain4j-example-rag](springboot-langchain4j-example-rag) | RAG | `RagController`、`RagService` | 解析、切分、入库、检索增强 |
-| [springboot-langchain4j-example-mcp](springboot-langchain4j-example-mcp) | MCP 三件套 | server、client、client2 三个应用 | 自建服务 + 三种传输接外部服务 |
+| [springboot-langchain4j-example-mcp](springboot-langchain4j-example-mcp) | MCP 三件套 | server、client、client2 三个应用 | 自建服务、三种传输、AiService 流式问答 |
 | [springboot-langchain4j-example-multimodality](springboot-langchain4j-example-multimodality) | 多模态图片理解 | `VisionAssistantService` | 图片走 `ImageContent` |
 
 ## 4. 各模块重点
@@ -232,8 +232,9 @@ SSE 这里踩过一个坑值得记一下：官方 SDK 用 `baseUri.resolve(sseEn
 | --- | --- |
 | `GET /mcp2/{transport}/tools` | tools/list，带参数 schema |
 | `POST /mcp2/{transport}/tools/{toolName}` | tools/call，body 为参数 JSON |
+| `GET /mcp2/{transport}/chat?message=` | AiService 流式问答，返回 text/event-stream |
 
-只有这两个接口。健康检查、资源、提示词在 server 端一侧已经由 mcp-client 那个模块演示过，这里不重复。
+直接操作工具的只有前两个，第三个把工具交给模型。健康检查、资源、提示词在 server 端一侧已经由 mcp-client 那个模块演示过，这里不重复。
 
 `{transport}` 取 `streamable-http`（简写 `streamable`）、`sse` 或 `stdio`。
 
@@ -247,6 +248,25 @@ uvx mcp-proxy --transport streamablehttp --port 18081 -- npx -y 12306-mcp
 ```
 
 三条链路都实测过：`tools/list` 各返回 8 个工具，`get-current-date` 都是 `2026-12-02`。
+
+**AiService 流式问答**
+
+模型、工具、传输串起来就是这一层：
+
+| 文件 | 作用 |
+| --- | --- |
+| `TicketAssistant` | `@SystemMessage` 写查票流程，方法返回 `TokenStream` |
+| `RailwayTools` | 三个 `@Tool` 方法，内部转给 `gateway.callTool(...)`，参数名对齐 12306 的 schema |
+| `AiChatService` | 按 `{transport}` 组装 `AiServices`，模型用 `qwen3.7-plus` |
+
+```bash
+export AI_DASHSCOPE_API_KEY=sk-xxx
+curl -N "http://127.0.0.1:8082/mcp2/stdio/chat?message=北京到郑州的高铁票有多少车次"
+```
+
+返回 `text/event-stream`，每个 token 一条 `data:`，工具调用的中间轮次不会出现在输出里。实测 stdio 答 26 个车次，sse 答 25 个并解释同一趟车分两段停郑州东和郑州，两个数都对。
+
+没配密钥时应用照常启动，聊天接口返回 503 并提示缺 `AI_DASHSCOPE_API_KEY`。streamable 这条链路当前上游返回 401，ModelScope 对它的 `/mcp` 端点要鉴权，`sse` 和 `stdio` 不受影响。
 
 ### 4.13 springboot-langchain4j-example-multimodality：图片理解
 
