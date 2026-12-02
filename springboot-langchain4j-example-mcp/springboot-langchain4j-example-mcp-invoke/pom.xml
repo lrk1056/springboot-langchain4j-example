@@ -33,6 +33,18 @@
             <scope>test</scope>
         </dependency>
 
+        <!-- AiService 的 Flux 返回：langchain4j-reactor 提供适配 -->
+        <dependency>
+            <groupId>dev.langchain4j</groupId>
+            <artifactId>langchain4j-reactor</artifactId>
+            <version>${langchain-starter.version}</version>
+        </dependency>
+        <!-- WebFlux：Flux 流式输出，与 webmvc 共存时仍走 Servlet 容器 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webflux</artifactId>
+        </dependency>
+
         <!-- SSE 分支：LangChain4j 1.24 已移除 HTTP+SSE 传输，改用官方 MCP Java SDK -->
         <dependency>
             <groupId>io.modelcontextprotocol.sdk</groupId>

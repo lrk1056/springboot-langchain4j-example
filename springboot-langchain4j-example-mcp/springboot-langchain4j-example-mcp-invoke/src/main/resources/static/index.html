@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MCP 12306 调用台</title>
+    <style>
+        :root {
+            --bg: #f5f6f8;
+            --card: #ffffff;
+            --line: #e3e6eb;
+            --text: #1f2328;
+            --muted: #6b7280;
+            --accent: #2563eb;
+            --accent-soft: #eff4ff;
+            --ok: #16a34a;
+            --err: #dc2626;
+            --radius: 12px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 14px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+        }
+
+        header {
+            padding: 22px 28px 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 20px;
+            letter-spacing: .2px;
+        }
+
+        .sub {
+            color: var(--muted);
+            font-size: 13px;
+            margin-top: 2px;
+        }
+
+        .row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        main {
+            padding: 0 28px 32px;
+            display: grid;
+            grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.2fr);
+            gap: 18px;
+            align-items: start;
+        }
+
+        @media (max-width: 980px) {
+            main { grid-template-columns: 1fr; }
+        }
+
+        section {
+            background: var(--card);
+            border: 1px solid var(--line);
+            border-radius: var(--radius);
+            padding: 16px;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+        }
+
+        section + section { margin-top: 18px; }
+
+        h2 {
+            margin: 0 0 12px;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        h2 .tag {
+            font-weight: 500;
+            font-size: 12px;
+            color: var(--muted);
+            background: #f2f4f7;
+            border-radius: 999px;
+            padding: 2px 8px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        select, input[type=text], input[type=number], textarea {
+            width: 100%;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            padding: 8px 10px;
+            font: inherit;
+            color: var(--text);
+            background: #fff;
+            outline: none;
+            transition: border-color .15s, box-shadow .15s;
+        }
+
+        select:focus, input:focus, textarea:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, .12);
+        }
+
+        textarea { resize: vertical; min-height: 76px; }
+
+        button {
+            border: 1px solid var(--line);
+            background: #fff;
+            color: var(--text);
+            border-radius: 8px;
+            padding: 8px 14px;
+            font: inherit;
+            cursor: pointer;
+            transition: all .15s;
+        }
+
+        button:hover { border-color: #c9cfda; background: #fafbfc; }
+
+        button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        button.primary:hover { background: #1d4ed8; }
+
+        button:disabled { opacity: .5; cursor: not-allowed; }
+
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+
+        .chip {
+            border: 1px solid var(--line);
+            background: #fbfcfe;
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .chip:hover { border-color: var(--accent); color: var(--accent); }
+
+        .grid2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .field { margin-bottom: 10px; }
+
+        .out {
+            margin-top: 12px;
+            background: #0f172a;
+            color: #e5e9f0;
+            border-radius: 10px;
+            padding: 12px 14px;
+            min-height: 160px;
+            max-height: 46vh;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font: 13px/1.75 "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+            position: relative;
+        }
+
+        .out:empty::before {
+            content: "结果会显示在这里";
+            color: #64748b;
+        }
+
+        .caret {
+            display: inline-block;
+            width: 7px;
+            height: 15px;
+            background: #60a5fa;
+            vertical-align: -2px;
+            animation: blink 1s steps(2, start) infinite;
+        }
+
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .status {
+            color: var(--muted);
+            font-size: 12px;
+            min-height: 18px;
+            margin-top: 8px;
+        }
+
+        .status.ok { color: var(--ok); }
+        .status.err { color: var(--err); }
+
+        .hint {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 6px;
+        }
+
+        .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+        .pill {
+            font-size: 12px;
+            border-radius: 999px;
+            padding: 2px 9px;
+            background: var(--accent-soft);
+            color: var(--accent);
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1>MCP 12306 调用台</h1>
+        <div class="sub">同一个 Controller，三条 MCP 传输：streamable-http / sse / stdio</div>
+    </div>
+    <div class="row">
+        <label for="transport" style="margin:0">传输</label>
+        <select id="transport" style="width:190px">
+            <option value="stdio">stdio（npx 子进程）</option>
+            <option value="sse">sse（官方 SDK）</option>
+            <option value="streamable-http">streamable-http（LangChain4j）</option>
+        </select>
+        <span class="pill" id="conn">未连接</span>
+    </div>
+</header>
+
+<main>
+    <div>
+        <section>
+            <h2>工具调用 <span class="tag">GET /tools · POST /tools/{toolName}</span></h2>
+
+            <div class="field">
+                <label for="tool">工具</label>
+                <select id="tool"></select>
+            </div>
+
+            <div id="args"></div>
+
+            <div class="row">
+                <button class="primary" id="btn-tool">调用工具</button>
+                <button id="btn-reload">重新加载</button>
+                <button id="btn-clear-tool">清空结果</button>
+            </div>
+
+            <div class="status" id="tool-status"></div>
+            <pre class="out" id="tool-out"></pre>
+        </section>
+    </div>
+
+    <div>
+        <section>
+            <h2>流式问答 <span class="tag">TokenStream 与 Flux 两种返回</span></h2>
+
+            <div class="chips" id="presets"></div>
+
+            <div class="field" style="margin-top:12px">
+                <label for="message">问题</label>
+                <textarea id="message" placeholder="例如：今天下午北京到郑州的车票有哪些"></textarea>
+            </div>
+
+            <div class="grid2">
+                <div class="field">
+                    <label for="mode">流式端点</label>
+                    <select id="mode">
+                        <option value="chat/flux">Flux（/chat/flux）</option>
+                        <option value="chat">TokenStream（/chat，SseEmitter）</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="speed">打字速度</label>
+                    <select id="speed">
+                        <option value="12">随到随出</option>
+                        <option value="8" selected>平滑（推荐）</option>
+                        <option value="4">慢速演示</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <button class="primary" id="btn-chat">发送</button>
+                <button id="btn-stop" disabled>停止</button>
+                <button id="btn-clear-chat">清空</button>
+                <button id="btn-copy">复制回答</button>
+            </div>
+
+            <div class="status" id="chat-status"></div>
+            <div class="out" id="chat-out"></div>
+            <div class="hint">模型会自己调工具查站码和车次，中间轮次不会显示，只有最终回答。</div>
+        </section>
+    </div>
+</main>
+
+<script>
+    const BASE = '/mcpInvoke';
+    const transportEl = document.getElementById('transport');
+    const toolEl = document.getElementById('tool');
+    const argsEl = document.getElementById('args');
+    const toolOut = document.getElementById('tool-out');
+    const toolStatus = document.getElementById('tool-status');
+    const chatOut = document.getElementById('chat-out');
+    const chatStatus = document.getElementById('chat-status');
+    const messageEl = document.getElementById('message');
+    const modeEl = document.getElementById('mode');
+    const speedEl = document.getElementById('speed');
+    const connEl = document.getElementById('conn');
+    const btnChat = document.getElementById('btn-chat');
+    const btnStop = document.getElementById('btn-stop');
+
+    const PRESETS = [
+        '今天下午北京到郑州的车票有哪些',
+        '北京到郑州的高铁票有多少车次',
+        '明天北京到上海的高铁',
+        '北京南|上海虹桥 的站码是什么',
+        '郑州东站经停哪些车次'
+    ];
+
+    let tools = [];
+    let controller = null;
+    let typeTimer = null;
+    let pending = [];
+
+    PRESETS.forEach(text => {
+        const chip = document.createElement('button');
+        chip.className = 'chip';
+        chip.textContent = text;
+        chip.onclick = () => { messageEl.value = text; messageEl.focus(); };
+        document.getElementById('presets').appendChild(chip);
+    });
+
+    function setStatus(el, text, kind) {
+        el.textContent = text;
+        el.className = 'status' + (kind ? ' ' + kind : '');
+    }
+
+    function currentTransport() {
+        return transportEl.value;
+    }
+
+    async function loadTools() {
+        setStatus(toolStatus, '加载工具列表…');
+        toolEl.innerHTML = '';
+        argsEl.innerHTML = '';
+        try {
+            const res = await fetch(`${BASE}/${currentTransport()}/tools`);
+            const body = await res.json();
+            if (!res.ok) {
+                throw new Error(body.message || `HTTP ${res.status}`);
+            }
+            tools = body;
+            tools.forEach(tool => {
+                const option = document.createElement('option');
+                option.value = tool.name;
+                option.textContent = tool.name;
+                toolEl.appendChild(option);
+            });
+            connEl.textContent = '已连接';
+            connEl.style.background = '#dcfce7';
+            connEl.style.color = '#15803d';
+            setStatus(toolStatus, `共 ${tools.length} 个工具`, 'ok');
+            renderArgs();
+        } catch (e) {
+            connEl.textContent = '连接失败';
+            connEl.style.background = '#fee2e2';
+            connEl.style.color = '#b91c1c';
+            toolEl.innerHTML = '';
+            setStatus(toolStatus, `工具列表加载失败：${e.message}`, 'err');
+        }
+    }
+
+    function renderArgs() {
+        argsEl.innerHTML = '';
+        const tool = tools.find(t => t.name === toolEl.value);
+        if (!tool) return;
+
+        const description = document.createElement('div');
+        description.className = 'hint';
+        description.style.marginBottom = '8px';
+        description.textContent = tool.description || '';
+        argsEl.appendChild(description);
+
+        const props = (tool.parameters && tool.parameters.properties) || {};
+        const required = (tool.parameters && tool.parameters.required) || [];
+
+        Object.entries(props).forEach(([name, schema]) => {
+            const field = document.createElement('div');
+            field.className = 'field';
+
+            const label = document.createElement('label');
+            label.textContent = name + (required.includes(name) ? ' *' : '');
+            label.title = schema.description || '';
+            field.appendChild(label);
+
+            let input;
+            if (schema.type === 'boolean') {
+                input = document.createElement('select');
+                input.innerHTML = '<option value="">不传</option><option value="true">true</option><option value="false">false</option>';
+            } else if (schema.type === 'number' || schema.type === 'integer') {
+                input = document.createElement('input');
+                input.type = 'number';
+            } else if (schema.type === 'array' || schema.type === 'object') {
+                input = document.createElement('textarea');
+                input.placeholder = 'JSON，例如 ["北京"]';
+            } else {
+                input = document.createElement('input');
+                input.type = 'text';
+            }
+            input.dataset.name = name;
+            input.dataset.type = schema.type || 'string';
+            input.placeholder = input.placeholder || (schema.description || '');
+            field.appendChild(input);
+            argsEl.appendChild(field);
+        });
+    }
+
+    function collectArgs() {
+        const args = {};
+        argsEl.querySelectorAll('[data-name]').forEach(input => {
+            const value = input.value.trim();
+            if (!value) return;
+            const type = input.dataset.type;
+            if (type === 'number' || type === 'integer') {
+                args[input.dataset.name] = Number(value);
+            } else if (type === 'boolean') {
+                args[input.dataset.name] = value === 'true';
+            } else if (type === 'array' || type === 'object') {
+                args[input.dataset.name] = JSON.parse(value);
+            } else {
+                args[input.dataset.name] = value;
+            }
+        });
+        return args;
+    }
+
+    document.getElementById('btn-tool').onclick = async () => {
+        const started = performance.now();
+        setStatus(toolStatus, '调用中…');
+        try {
+            const res = await fetch(`${BASE}/${currentTransport()}/tools/${toolEl.value}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(collectArgs())
+            });
+            const body = await res.json();
+            toolOut.textContent = JSON.stringify(body, null, 2);
+            const cost = Math.round(performance.now() - started);
+            setStatus(toolStatus, res.ok ? `HTTP ${res.status} · ${cost} ms` : `HTTP ${res.status} · ${body.message || ''}`, res.ok ? 'ok' : 'err');
+        } catch (e) {
+            toolOut.textContent = String(e);
+            setStatus(toolStatus, `请求失败：${e.message}`, 'err');
+        }
+    };
+
+    document.getElementById('btn-reload').onclick = loadTools;
+    document.getElementById('btn-clear-tool').onclick = () => { toolOut.textContent = ''; setStatus(toolStatus, ''); };
+    document.getElementById('btn-clear-chat').onclick = () => { stopChat(); chatOut.textContent = ''; setStatus(chatStatus, ''); };
+    document.getElementById('btn-copy').onclick = async () => {
+        try {
+            await navigator.clipboard.writeText(chatOut.textContent);
+            setStatus(chatStatus, '已复制', 'ok');
+        } catch (e) {
+            setStatus(chatStatus, '复制失败，请手动选择', 'err');
+        }
+    };
+
+    transportEl.onchange = () => {
+        connEl.textContent = '未连接';
+        connEl.style.background = '';
+        connEl.style.color = '';
+        loadTools();
+    };
+    toolEl.onchange = renderArgs;
+
+    function stopChat() {
+        if (controller) {
+            controller.abort();
+            controller = null;
+        }
+        btnChat.disabled = false;
+        btnStop.disabled = true;
+        if (typeTimer) {
+            clearInterval(typeTimer);
+            typeTimer = null;
+        }
+        pending = [];
+    }
+
+    document.getElementById('btn-stop').onclick = () => {
+        stopChat();
+        setStatus(chatStatus, '已停止', '');
+    };
+
+    function typewriter(text) {
+        // 按码点排队，避免把 emoji 从中间切开
+        pending.push(...Array.from(text));
+        if (typeTimer) return;
+        const interval = Number(speedEl.value);
+        typeTimer = setInterval(() => {
+            if (!pending.length) {
+                clearInterval(typeTimer);
+                typeTimer = null;
+                return;
+            }
+            const batch = Math.max(1, Math.ceil(pending.length / 18));
+            chatOut.textContent += pending.splice(0, batch).join('');
+            chatOut.scrollTop = chatOut.scrollHeight;
+        }, interval);
+    }
+
+    function finishTyping() {
+        return new Promise(resolve => {
+            const wait = setInterval(() => {
+                if (!typeTimer && !pending.length) {
+                    clearInterval(wait);
+                    resolve();
+                }
+            }, 30);
+        });
+    }
+
+    btnChat.onclick = async () => {
+        const message = messageEl.value.trim();
+        if (!message) {
+            setStatus(chatStatus, '先写一个问题', 'err');
+            messageEl.focus();
+            return;
+        }
+
+        stopChat();
+        chatOut.textContent = '';
+        pending = [];
+        controller = new AbortController();
+        btnChat.disabled = true;
+        btnStop.disabled = false;
+
+        const started = performance.now();
+        let chars = 0;
+        setStatus(chatStatus, '请求中…');
+
+        try {
+            const url = `${BASE}/${currentTransport()}/${modeEl.value}?message=${encodeURIComponent(message)}`;
+            const res = await fetch(url, { signal: controller.signal, headers: { 'Accept': 'text/event-stream' } });
+
+            if (!res.ok) {
+                const text = await res.text();
+                let pretty = text;
+                try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (ignored) { }
+                chatOut.textContent = pretty;
+                setStatus(chatStatus, `HTTP ${res.status}`, 'err');
+                return;
+            }
+
+            const reader = res.body.getReader();
+            const decoder = new TextDecoder('utf-8');
+            let buffer = '';
+
+            while (true) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                buffer += decoder.decode(value, { stream: true });
+
+                let index;
+                while ((index = buffer.indexOf('\n\n')) >= 0) {
+                    const event = buffer.slice(0, index);
+                    buffer = buffer.slice(index + 2);
+                    for (const line of event.split('\n')) {
+                        if (!line.startsWith('data:')) continue;
+                        const chunk = line.slice(5).replace(/^ /, '');
+                        chars += chunk.length;
+                        typewriter(chunk);
+                    }
+                }
+            }
+
+            await finishTyping();
+            const cost = Math.round(performance.now() - started);
+            setStatus(chatStatus, `完成 · ${chars} 字 · ${cost} ms`, 'ok');
+        } catch (e) {
+            if (e.name === 'AbortError') {
+                setStatus(chatStatus, '已停止', '');
+            } else {
+                setStatus(chatStatus, `请求失败：${e.message}`, 'err');
+            }
+        } finally {
+            controller = null;
+            btnChat.disabled = false;
+            btnStop.disabled = true;
+        }
+    };
+
+    loadTools();
+</script>
+</body>
+</html>

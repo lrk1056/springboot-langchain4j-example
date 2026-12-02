@@ -44,5 +44,5 @@ export AI_DASHSCOPE_API_KEY=sk-xxxxxxxx
 | [springboot-langchain4j-example-tools](springboot-langchain4j-example-tools) | 工具调用 | `WeatherTool`、`WeatherAssistantService` | `@Tool` 与 `tools = {...}` |
 | [springboot-langchain4j-example-embedding](springboot-langchain4j-example-embedding) | 向量基础 | `SimpleEmController`、`StoreEmController` | 向量生成、距离计算、Redis 向量库 |
 | [springboot-langchain4j-example-rag](springboot-langchain4j-example-rag) | RAG | `RagController`、`RagService` | 解析、切分、入库、检索增强 |
-| [springboot-langchain4j-example-mcp](springboot-langchain4j-example-mcp) | MCP 三件套 | server、client、client2 三个应用 | 自建服务、三种传输、AiService 流式问答 |
+| [springboot-langchain4j-example-mcp](springboot-langchain4j-example-mcp) | MCP 三件套 | server、client、invock 三个应用 | 自建 mcp 服务和 mcp客户端互相调用、invoke 独立包含三种传输模式和 AiService 流式问答 |
 | [springboot-langchain4j-example-multimodality](springboot-langchain4j-example-multimodality) | 多模态图片理解 | `VisionAssistantService` | 图片走 `ImageContent` |

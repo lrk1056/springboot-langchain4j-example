@@ -6,7 +6,9 @@ import com.lrk.service.AiChatService;
 import com.lrk.service.McpGateway;
 import dev.langchain4j.service.TokenStream;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.MediaType;
+import reactor.core.publisher.Flux;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,9 +33,10 @@ import java.util.Map;
  * https://modelscope.cn/mcp/servers/A15570082312/12306/tools
  *
  * <pre>
- * GET  /mcp2/{transport}/tools                工具清单
- * POST /mcp2/{transport}/tools/{toolName}     调用工具，body 为参数 JSON
- * GET  /mcp2/{transport}/chat?message=...     AiService 流式问答，走同一条传输
+ * GET  /mcpInvoke/{transport}/tools                工具清单
+ * POST /mcpInvoke/{transport}/tools/{toolName}     调用工具，body 为参数 JSON
+ * GET  /mcpInvoke/{transport}/chat?message=...     AiService 流式问答（SseEmitter）
+ * GET  /mcpInvoke/{transport}/chat/flux?message=... 同一份 TokenStream，Flux 返回
  * </pre>
  * <p>
  * {transport} 取值：streamable-http（或 streamable）、sse、stdio。
@@ -66,11 +69,12 @@ public class McpInvokeController {
     }
 
     /**
-     * 流式问答，返回 text/event-stream，每个 token 一条 data。assets/1796048153947-bfd4841f-c5cc-4ab7-8331-1a5f9a278c1b-173107-20261202155611-uqxzaor.png
-     * 第三个工具调用链路（模型 → 工具 → 模型）全部走 {transport} 指定的 MCP 客户端。
+     * See 流式问答，返回 text/event-stream，每个 token 一条 data。第三个工具调用链路（模型 → 工具 → 模型）全部走 {transport} 指定的 MCP 客户端。
      */
-    @GetMapping(value = "/{transport}/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter chat(@PathVariable String transport, @RequestParam("message") String message) {
+    @GetMapping(value = "/{transport}/chat", produces = MediaType.TEXT_EVENT_STREAM_VALUE + ";charset=UTF-8")
+    public SseEmitter chat(@PathVariable String transport, @RequestParam("message") String message,
+                           HttpServletResponse response) {
+        response.setCharacterEncoding("UTF-8");
         SseEmitter emitter = new SseEmitter(180_000L);
         TokenStream stream = aiChatService.chat(transport, message);
         stream.onPartialResponse(token -> {
@@ -80,10 +84,21 @@ public class McpInvokeController {
                         emitter.completeWithError(e);
                     }
                 })
-                .onCompleteResponse(response -> emitter.complete())
+                .onCompleteResponse(r -> emitter.complete())
                 .onError(emitter::completeWithError)
                 .start();
         return emitter;
+    }
+
+    /**
+     * Flux 流式回答
+     */
+    @GetMapping(value = "/{transport}/chat/flux", produces = MediaType.TEXT_EVENT_STREAM_VALUE + ";charset=UTF-8")
+//    @GetMapping(value = "/{transport}/chat/flux", produces = "text/html;charset=utf-8")
+    public Flux<String> chatFlux(@PathVariable String transport, @RequestParam("message") String message,
+                                 HttpServletResponse response) {
+        response.setCharacterEncoding("UTF-8");
+        return aiChatService.chatFlux(transport, message);
     }
 
     private McpGateway gateway(String transport) {

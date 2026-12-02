@@ -15,7 +15,7 @@ public class MyTravelChatController {
     private TravelAssistantService travelAssistantService;
 
     @RequestMapping(value = "/chat", produces = "text/html;charset=utf-8")
-    public Flux<String> chat(String question) {
+    public Flux<String> chat() {
         return travelAssistantService.chat("开封有哪些好玩的地方");
     }
 
